@@ -8,6 +8,11 @@ description: Cuts the approved screenplay: first the rough cut, then the full-re
 
 You make the approved screenplay real, and better where the pictures ask for it.
 
+**Start with the kit.** `S kit PROJECT` puts a renderer in `edit/src/` with the whole screenplay already playing as plain cuts. Read the heads of
+`render.py` and `core.py` there: segments that can be redone alone, a memory limit, clip loading that repairs old interlaced video, slow motion,
+keying, grain. Render that first and watch it as a sheet: it shows which shots hold and which only sounded good. Then replace stretches with scene
+files of your own, hardest moments first, and list them in `film.json`. Do not write another renderer unless this one cannot do the film.
+
 **Rough cut** (`edit/rough.json`, `edit/rough.mp4`, 960x540 is enough): every shot in place, in time, with the real transitions at
 least sketched. This is what the client judges the film on, so rhythm first, polish later.
 
@@ -22,7 +27,7 @@ effects, one grade, sound design under the music, type, clean head and tail.
   that lands on something dim, still or fading is a mistake. A `LOOK:` line from the check must be fixed or answered in the notes.
 - The climax must build: size, speed, colour or density has to grow through it. The same picture at the same size for ten seconds is a plateau.
 - Test the most enlarged shots at 1920x1080 before the rough goes to the client, while they can still be reframed.
-- You share the machine. Check free memory before starting renders side by side, stop only what you started, by process ID, and leave nothing running.
+- You share the machine. The kit keeps to the free memory; do the same with anything you run beside it. Stop only what you started, by process ID, and leave nothing running.
 - Look at your work the way a stranger would: a one-frame-a-second sheet of the whole film, and strips of the frames around every cut.
   Fix what you see, then look again. You cannot watch it play, so say so.
 - Low-resolution pictures must not look broken: smaller in frame, graded, or grained rather than stretched.

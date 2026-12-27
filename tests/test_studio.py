@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -221,3 +222,42 @@ def test_guard_rails(project):
     gate = 'python3 "/x/studio.py" gate P rough approve --by me'
     assert ask("Bash", "studio:editor", command=gate) and not ask("Bash", "studio:client", command=gate) and not ask("Bash", command=gate)
     assert not ask("Bash", "studio:editor", command="python3 studio.py check P rough")
+
+
+def test_kit_plays_the_screenplay_and_redoes_only_what_changed(project):
+    home = Path(os.environ.get("STUDIO_HOME") or Path.home() / ".cache/studio") / "venv/bin/python"
+    py = next((p for p in (sys.executable, str(home)) if Path(p).exists() and not subprocess.run([p, "-c", "import cv2"], capture_output=True).returncode), None)
+    if not py:
+        pytest.skip("needs OpenCV: run studio.py setup")
+    r = cli("kit", project)
+    assert r.returncode == 0, r.stderr
+    assert cli("kit", project).returncode != 0  # it is the editor's by now
+    src = project / "edit/src"
+    env = os.environ | {"FILM_H": "180", "FILM_CACHE": str(project / "cache")}
+
+    def render(*a):
+        r = subprocess.run([py, str(src / "render.py"), *a], capture_output=True, text=True, env=env)
+        return r.returncode, r.stdout + r.stderr
+    code, said = render()
+    assert code == 0 and "1 segments" in said, said
+    film = project / "cache/film180.mp4"
+    assert studio.duration(film) == pytest.approx(2, abs=.05)
+    assert "0 segments" in render()[1]
+
+    # a scene of the editor's own that leans on a file of its own: a change there must be noticed
+    (src / "helper.py").write_text("LIGHT = 200")
+    (src / "s02.py").write_text("from core import *\nimport helper\nclass Scene:\n    def __init__(self, times): pass\n"
+                                "    def frame(self, i): return np.full((H, W, 3), helper.LIGHT, np.float32), 0\n")
+    f = json.loads((src / "film.json").read_text())
+    (src / "film.json").write_text(json.dumps(f | {"scenes": [["cuts", 0], ["s02", 1]]}))
+    code, said = render()
+    assert code == 0 and "2 segments" in said, said
+    (src / "helper.py").write_text("LIGHT = 90")
+    code, said = render("--finish", str(project / "x.mp4"))
+    assert code != 0 and "out of date" in said
+    assert "1 segments" in render()[1]
+    assert render("--finish", str(project / "x.mp4"))[0] == 0
+
+    (src / "helper.py").write_text("LIGHT = 1 / 0")
+    code, said = render()
+    assert code != 0 and "ZeroDivisionError" in said

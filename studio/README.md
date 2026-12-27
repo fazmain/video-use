@@ -33,5 +33,10 @@ check, cost and mistake, in `JOURNAL.md`.
 - An approval covers the exact files approved. Change them and it is void.
 - Hooks log every agent run, refuse changes to your clips and stop the crew from approving its own work.
 
+## What the editor starts from
+`studio.py kit PROJECT` puts a small renderer in the project with the approved screenplay already playing as plain cuts, so there is a whole film to
+look at within minutes. The editor then replaces stretches with scenes of its own. It renders in short segments, redoes only what changed, and never
+starts more at once than the memory allows.
+
 The production line is described in [PIPELINE.md](PIPELINE.md), and each role in [agents/](agents). They are plain text: other coding agents can follow
 them too, without the hooks.

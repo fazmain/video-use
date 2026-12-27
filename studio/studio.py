@@ -7,6 +7,7 @@
   studio.py status PROJECT
   studio.py check  PROJECT STAGE          stages: brief log music screenplay rough final review
   studio.py twins  PROJECT                finds the same footage hiding in two clips; writes log/twins.json
+  studio.py kit    PROJECT                puts the render kit in edit/src/, with the approved screenplay already playing as plain cuts
   studio.py sheet  FILM OUT.jpg [--from S --to S --count N]     frames of a film in order, to judge it by eye
   studio.py note   PROJECT KIND TEXT --who NAME [--data JSON] [--file PATH ...]
                                           kinds: start done decision problem fix lesson cost human
@@ -582,7 +583,7 @@ def cmd_journal(a):
     total = {}
     for e in events:
         for k, v in (e.get("data") or {}).items():
-            if isinstance(v, (int, float)):
+            if isinstance(v, (int, float)) and "total" not in k:  # a running total must not be added up
                 total[k] = total.get(k, 0) + v
     out = ["# Production journal", "", "Totals: " + (", ".join(f"{k} {v:,}" for k, v in total.items()) or "none recorded"), ""]
     day = None
@@ -598,6 +599,28 @@ def cmd_journal(a):
         out += [f"  - {x}" for x in extra]
     (root / "JOURNAL.md").write_text("\n".join(out) + "\n")
     print(root / "JOURNAL.md")
+
+
+def cmd_kit(a):
+    """Every film so far needed the same machinery under its pictures; only the scenes should be new."""
+    root = Path(a.project)
+    play, dst = root / "screenplay" / "shots.json", root / "edit" / "src"
+    if not play.is_file():
+        sys.exit(f"no {play}: the kit starts from the screenplay's cut list")
+    if (dst / "film.json").exists():
+        sys.exit(f"{dst} already has the kit; it is yours to change now")
+    shots = json.loads(play.read_text())["shots"]
+    songs = sorted((root / "music").glob("song.*"), key=lambda p: p.suffix != ".wav")
+    if not songs:
+        sys.exit("no song in music/")
+    dst.mkdir(parents=True, exist_ok=True)
+    for f in sorted((Path(__file__).parent / "kit").glob("*.py")):
+        shutil.copy2(f, dst / f.name)
+    shutil.copy2(play, dst / "cuts.json")
+    film = {"fps": 30, "size": [1920, 1080], "length": shots[-1]["t1"], "sound": str(songs[0].relative_to(root)), "scenes": [["cuts", 0]]}
+    (dst / "film.json").write_text(json.dumps(film, indent=1) + "\n")
+    record(root, "start", "studio", f"render kit placed in edit/src with {len(shots)} shots as plain cuts")
+    print(f"{dst}: run render.py there with the Python from `studio.py setup`; its head explains the rest")
 
 
 def cmd_status(a):
@@ -622,6 +645,7 @@ def main():
     p = sub.add_parser("note"); p.add_argument("project"); p.add_argument("kind", choices=KINDS); p.add_argument("text"); p.set_defaults(f=cmd_note)
     p.add_argument("--who", required=True); p.add_argument("--data"); p.add_argument("--file", action="append", default=[]); p.add_argument("--at")
     p = sub.add_parser("twins"); p.add_argument("project"); p.set_defaults(f=cmd_twins)
+    p = sub.add_parser("kit"); p.add_argument("project"); p.set_defaults(f=cmd_kit)
     p = sub.add_parser("sheet"); p.add_argument("film"); p.add_argument("out"); p.set_defaults(f=cmd_sheet)
     p.add_argument("--from", dest="start", type=float); p.add_argument("--to", dest="end", type=float); p.add_argument("--count", type=int, default=48)
     p = sub.add_parser("journal"); p.add_argument("project"); p.set_defaults(f=cmd_journal)
