@@ -20,6 +20,16 @@ Cloud-hosted video-use is coming. [Join the waitlist at video-use.com](https://v
 - **Self-evaluates the rendered output** at every cut boundary before showing you anything
 - **Persists session memory** in `project.md` so next week's session picks up where you left off
 
+## Whole films from clips and a song
+
+[`studio/`](studio) is a Claude Code plugin that plans, cuts, finishes and reviews a whole film with a crew of agents, using local tools only:
+
+```
+/plugin marketplace add fazmain/video-use
+/plugin install studio@video-use
+/studio:film ~/Videos/iceland two minutes, quiet and huge
+```
+
 ## Setup prompt
 
 Paste into Claude Code, Codex, Hermes, Openclaw, or any agent with shell access:

@@ -70,7 +70,7 @@ def project(tmp_path):
     r = cli("init", p, "--clips", tmp_path / "in", "--song", tmp_path / "song.wav", "--brief", tmp_path / "brief.md")
     assert r.returncode == 0, r.stderr
     ff("-i", tmp_path / "song.wav", "-t", 2, p / "music/song.wav")
-    (p / "music/map.json").write_text(json.dumps({"film_duration": 2, "beats": [0, 1], "bars": [0], "hits": [1], "sections": [{}]}))
+    (p / "music/map.json").write_text(json.dumps({"film_duration": 2, "beats": [0, 1], "bars": [0], "hits": [1], "sections": [{"from": 0, "energy": 5}]}))
     (p / "screenplay/SCREENPLAY.md").write_text("A film.")
     cut = {"shots": [shot(1, 0, 1, "a.mp4", 0, 1), shot(2, 1, 2, "b.mp4", 0, 1)]}
     for f in ("screenplay/shots.json", "edit/rough.json", "edit/timeline.json"):
@@ -167,3 +167,57 @@ def test_picture_must_answer_the_song():
     assert "dark" in studio.missed_moments(film((60, 70), (5, 20), (90, 90)), 30, song)[0]
     assert "nothing" in studio.missed_moments(film((60, 180)), 30, song)[0]
     assert not studio.missed_moments(film((60, 60), (160, 120)), 30, song)
+
+
+HOOK = TOOL.parent / "hooks/hook.py"
+
+
+def hook(**h):
+    r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(h), capture_output=True, text=True)
+    assert r.returncode == 0 and not r.stderr, r.stderr
+    return r.stdout
+
+
+def test_opening_a_folder_finds_everything_and_keeps_the_clients_gates(tmp_path):
+    d = tmp_path / "holiday"
+    (d / "day 1").mkdir(parents=True), (d / "day 2").mkdir()
+    for f in ("day 1/a.mp4", "day 2/a.mp4"):
+        ff("-f", "lavfi", "-i", "testsrc=s=64x36:r=30:d=1", d / f)
+    ff("-f", "lavfi", "-i", "sine=440:d=1", d / "song.mp3")
+    (d / "notes.txt").write_text("the red boat matters")
+    p = tmp_path / "film"
+    r = cli("init", p, "--clips", d, "--brief", "quiet, two minutes", "--hand-over", "screenplay")
+    assert r.returncode == 0, r.stderr
+    assert len(list((p / "clips").iterdir())) == 2 and (p / "client/given/notes.txt").is_file()
+    assert (p / "BRIEF.md").read_text() == "quiet, two minutes\n"
+    r = cli("gate", p, "rough", "changes", "--by", "Claude, standing in for the client")
+    assert r.returncode == 1 and "kept the rough gate" in r.stderr
+
+
+def test_agent_runs_write_themselves_into_the_journal(project, tmp_path):
+    def line(sec, kind, **m):
+        return json.dumps({"type": kind, "timestamp": f"2026-01-01T00:00:{sec:02d}.000Z", "message": m})
+    use = {"input_tokens": 10, "cache_creation_input_tokens": 5, "output_tokens": 7}
+    tool = [{"type": "tool_use", "id": "t1"}]
+    t = tmp_path / "agent.jsonl"
+    t.write_text("\n".join([line(0, "user", content=f"Log the clips in {project}."), line(9, "assistant", id="m1", usage=use, content=[]),
+                            line(9, "assistant", id="m1", usage=use, content=tool)]))
+    h = dict(hook_event_name="SubagentStop", agent_id="abc", agent_type="studio:logger", agent_transcript_path=str(t),
+             cwd="/", last_assistant_message="## Two clips logged\nmore")
+    hook(**h), hook(**h)  # the second stop did nothing new
+    t.write_text(t.read_text() + "\n" + line(20, "user", content="again") + "\n" + line(25, "assistant", id="m2", usage=use, content=[]))
+    hook(**h)
+    runs = [e for e in map(json.loads, (project / "journal.jsonl").read_text().splitlines()) if e["kind"] == "done"]
+    assert [e["who"] for e in runs] == ["logger"] * 2 and runs[0]["text"] == "Two clips logged" and "round 2" in runs[1]["text"]
+    assert runs[0]["data"] == {"seconds": 9, "tool_calls": 1, "tokens_read": 15, "tokens_written": 7}
+    assert runs[1]["data"]["seconds"] == 5 and all((project / f).is_file() for e in runs for f in e["files"])
+
+
+def test_guard_rails(project):
+    def ask(tool, agent=None, **args):
+        return "deny" in hook(hook_event_name="PreToolUse", tool_name=tool, tool_input=args, cwd="/", **({"agent_type": agent} if agent else {}))
+    assert ask("Write", file_path=str(project / "state.json")) and ask("Edit", file_path=str(project / "clips/a.mp4"))
+    assert not ask("Write", file_path=str(project / "edit/x.py")) and not ask("Write", file_path="/tmp/state.json")
+    gate = 'python3 "/x/studio.py" gate P rough approve --by me'
+    assert ask("Bash", "studio:editor", command=gate) and not ask("Bash", "studio:client", command=gate) and not ask("Bash", command=gate)
+    assert not ask("Bash", "studio:editor", command="python3 studio.py check P rough")

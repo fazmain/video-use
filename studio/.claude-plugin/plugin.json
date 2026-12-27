@@ -1,0 +1,15 @@
+{
+  "name": "studio",
+  "version": "0.1.0",
+  "description": "A film crew of agents: give it clips, a song and a sentence, approve the screenplay, the rough cut and the film. Local open-source tools only.",
+  "author": {
+    "name": "fazmain"
+  },
+  "license": "MIT",
+  "keywords": [
+    "video",
+    "editing",
+    "film",
+    "agents"
+  ]
+}

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """studio: the production line for agent-made films. Standard library + ffmpeg only.
 
-  studio.py init   PROJECT --clips DIR --song FILE --brief FILE
+  studio.py setup                         installs the measuring tools in their own place; prints the Python to use and this machine's limits
+  studio.py init   PROJECT --clips DIR [--song FILE] [--brief FILE|TEXT] [--hand-over GATE,GATE]
+                                          the song may lie among the clips; --hand-over names the gates a stand-in may decide
   studio.py status PROJECT
   studio.py check  PROJECT STAGE          stages: brief log music screenplay rough final review
   studio.py twins  PROJECT                finds the same footage hiding in two clips; writes log/twins.json
@@ -28,6 +30,9 @@ GATES = {"screenplay": ["screenplay/SCREENPLAY.md", "screenplay/shots.json"],
 BEFORE = {"rough": ["screenplay"], "final": ["screenplay", "rough"], "review": ["screenplay", "rough"]}
 KINDS = ["start", "done", "decision", "problem", "fix", "lesson", "cost", "human"]
 W, H = 32, 18  # size of the pictures used for comparing frames
+VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".mpg", ".mpeg", ".avi", ".mts", ".mxf"}
+SOUND = {".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".aif", ".aiff"}
+WORDS = {".srt", ".vtt", ".ass", ".txt", ".md"}
 TAIL = 0.15  # seconds a film may differ from its timeline
 
 
@@ -364,6 +369,8 @@ def check(root, stage):
         for k in ("film_duration", "beats", "bars", "hits", "sections"):
             if not music.get(k):
                 errors.append(f"music/map.json: missing {k}")
+        if any("from" not in s or "energy" not in s for s in music.get("sections", [])):
+            errors.append("music/map.json: every section needs from and energy (1 to 10)")
         for k in ("beats", "bars", "hits"):
             v = music.get(k, [])
             if v != sorted(v) or any(not 0 <= x <= total for x in v):
@@ -405,32 +412,76 @@ def check(root, stage):
     return errors, notes
 
 
+def cmd_setup(a):
+    missing = [t for t in ("ffmpeg", "ffprobe") if not shutil.which(t)]
+    if missing:
+        sys.exit(f"install ffmpeg first ({', '.join(missing)} not found): apt install ffmpeg, or brew install ffmpeg")
+    home = Path(os.environ.get("STUDIO_HOME") or Path.home() / ".cache" / "studio") / "venv"
+    py = home / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    need = Path(__file__).parent / "requirements.txt"
+    done = home / "installed.txt"
+    if not done.is_file() or done.read_text() != need.read_text():
+        for cmd in ([sys.executable, "-m", "venv", str(home)], [str(py), "-m", "pip", "install", "-q", "-r", str(need)]):
+            r = run(cmd)
+            if r.returncode:
+                sys.exit(f"{' '.join(cmd)} failed:\n{(r.stderr or r.stdout)[-1500:]}")
+        done.write_text(need.read_text())
+    print(f"python: {py}\ncores: {os.cpu_count()}")
+    if hasattr(os, "sysconf") and "SC_PHYS_PAGES" in os.sysconf_names:
+        print(f"memory: {os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') / 2**30:.0f} GB")
+    print(f"disk free here: {shutil.disk_usage('.').free / 2**30:.0f} GB")
+
+
 def cmd_init(a):
-    root = Path(a.project)
+    root, src = Path(a.project), Path(a.clips)
     if (root / "clips.tsv").exists():
         sys.exit(f"{root} already holds a project")
-    files = sorted(p for p in Path(a.clips).iterdir() if p.suffix.lower() in {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".mpg", ".mpeg"})
+    if not src.is_dir():
+        sys.exit(f"{src} is not a folder")
+    here = [p for p in sorted(src.rglob("*")) if p.is_file() and root.resolve() not in p.resolve().parents
+            and not any(x.startswith(".") for x in p.relative_to(src).parts)]
+    files = [p for p in here if p.suffix.lower() in VIDEO]
+    songs = [Path(a.song)] if a.song else [p for p in here if p.suffix.lower() in SOUND]
     if not files:
-        sys.exit(f"no video files in {a.clips}")
-    for d in ("clips", "log", "music", "screenplay", "edit", "out", "review"):
+        sys.exit(f"no video files in {src}")
+    if len(songs) != 1:
+        sys.exit("name the song with --song" + (", one of: " + ", ".join(str(p) for p in songs) if songs else ": there is no sound file among the clips"))
+    if not songs[0].is_file() or not any(s["codec_type"] == "audio" for s in probe(songs[0]).get("streams", [])):
+        sys.exit(f"{songs[0]} is not a readable sound file")
+    handed = [g for g in a.hand_over.replace(" ", "").split(",") if g]
+    if set(handed) - set(GATES):
+        sys.exit(f"--hand-over takes {', '.join(GATES)}")
+    for d in ("clips", "log", "music", "screenplay", "edit", "out", "review", "client"):
         (root / d).mkdir(parents=True, exist_ok=True)
-    rows = ["name\tseconds\twidth\theight\tfps\tsound"]
+    rows, taken = ["name\tseconds\twidth\theight\tfps\tsound"], set()
     for p in files:
         info = probe(p)
         v = next((s for s in info.get("streams", []) if s["codec_type"] == "video"), None)
-        if not v:
+        if not v or not float(info["format"].get("duration", 0)):
             print(f"skipped, no picture: {p.name}", file=sys.stderr)
             continue
+        name = p.name if p.name not in taken else "_".join(p.relative_to(src).parts)  # same name in two folders
+        taken.add(name)
         n, m = (int(x) for x in v["r_frame_rate"].split("/"))
-        (root / "clips" / p.name).symlink_to(p.resolve())
+        (root / "clips" / name).symlink_to(p.resolve())
         sound = "yes" if any(s["codec_type"] == "audio" for s in info["streams"]) else "no"
-        rows.append(f"{p.name}\t{float(info['format']['duration']):.3f}\t{v['width']}\t{v['height']}\t{n / m:.3f}\t{sound}")
+        rows.append(f"{name}\t{float(info['format']['duration']):.3f}\t{v['width']}\t{v['height']}\t{n / (m or 1):.3f}\t{sound}")
     (root / "clips.tsv").write_text("\n".join(rows) + "\n")
-    (root / "music" / ("source" + Path(a.song).suffix)).symlink_to(Path(a.song).resolve())
-    (root / "BRIEF.md").write_text(Path(a.brief).read_text())
-    (root / "state.json").write_text(json.dumps({"gates": {}, "history": []}, indent=1))
-    record(root, "start", "studio", f"project opened with {len(rows) - 1} clips")
-    print(f"{len(rows) - 1} clips ready in {root}")
+    (root / "music" / ("source" + songs[0].suffix)).symlink_to(songs[0].resolve())
+    words = [p for p in here if p.suffix.lower() in WORDS]
+    for p in words:  # subtitles, transcripts and notes that came with the clips
+        (root / "client" / "given").mkdir(exist_ok=True)
+        shutil.copy2(p, root / "client" / "given" / "_".join(p.relative_to(src).parts))
+    brief = a.brief
+    if brief and len(brief) < 250 and "\n" not in brief and Path(brief).is_file():
+        brief = Path(brief).read_text()
+    if brief:
+        (root / "BRIEF.md").write_text(brief.rstrip() + "\n")
+    (root / "state.json").write_text(json.dumps({"handed_over": handed, "gates": {}, "history": []}, indent=1))
+    record(root, "start", "studio", f"project opened with {len(rows) - 1} clips"
+           + (f"; the client handed over: {', '.join(handed)}" if handed else ""))
+    print(f"{len(rows) - 1} clips and {songs[0].name} ready in {root}"
+          + (f"; {len(words)} text files kept in client/given" if words else "") + ("" if brief else "; BRIEF.md is still to be written"))
 
 
 def cmd_twins(a):
@@ -492,6 +543,8 @@ def cmd_check(a):
 
 def cmd_gate(a):
     root = Path(a.project)
+    if "standing in" in a.by.lower() and a.gate not in state(root).get("handed_over", GATES):
+        sys.exit(f"the client kept the {a.gate} gate: show them the work and wait for their answer")
     if a.decision == "approve":
         errors, _ = check(root, {"final": "review"}.get(a.gate, a.gate))
         if errors:
@@ -563,8 +616,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(required=True)
     p = sub.add_parser("init"); p.add_argument("project"); p.set_defaults(f=cmd_init)
-    for o in ("--clips", "--song", "--brief"):
-        p.add_argument(o, required=True)
+    p.add_argument("--clips", required=True); p.add_argument("--song"); p.add_argument("--brief"); p.add_argument("--hand-over", default="")
+    p = sub.add_parser("setup"); p.set_defaults(f=cmd_setup)
     p = sub.add_parser("status"); p.add_argument("project"); p.set_defaults(f=cmd_status)
     p = sub.add_parser("note"); p.add_argument("project"); p.add_argument("kind", choices=KINDS); p.add_argument("text"); p.set_defaults(f=cmd_note)
     p.add_argument("--who", required=True); p.add_argument("--data"); p.add_argument("--file", action="append", default=[]); p.add_argument("--at")

@@ -1,0 +1,11 @@
+{
+  "description": "Logs every agent run in the film's journal, and protects the clips, the approvals and the journal",
+  "hooks": {
+    "SubagentStop": [
+      { "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/hook.py\"", "timeout": 60 }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash|Write|Edit", "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/hook.py\"", "timeout": 10 }] }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "video-use",
+  "description": "Agent-made films with Claude Code",
+  "owner": { "name": "fazmain" },
+  "plugins": [
+    { "name": "studio", "source": "./studio", "description": "A film crew of agents, from raw clips to a finished film" }
+  ]
+}
