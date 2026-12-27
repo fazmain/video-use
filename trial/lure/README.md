@@ -11,13 +11,13 @@ This is the whole record except the video and the song: start with [JOURNAL.md](
 | [BRIEF.md](BRIEF.md) | what was asked |
 | [screenplay/](screenplay/SCREENPLAY.md) | the approved screenplay, its shot list and board |
 | [client/](client/) | the client's notes, round by round |
-| [edit/](edit/) | the final cut list, the editor's notes and the code that drew it |
+| [cut/](cut/) | the final cut list, the editor's notes and the code that drew it |
 | [review/](review/) | three reviews, each by a new reviewer: changes, changes, pass |
 | [music/](music/) | the measured music map |
 | [clips.tsv](clips.tsv) | where every clip came from |
 | [CREDITS.txt](CREDITS.txt) | credit that must go with the film |
 
-`edit/src` has paths of the machine it ran on; it is here to read, not to run. New films use `studio/kit`.
+`cut/src` has paths of the machine it ran on; it is here to read, not to run. New films use `studio/kit`.
 
 What it taught is built into the plugin: every-frame sheets, checks for faded drops, look-alikes and a source's own edge
 showing, memory limits, and a quick `status`.
