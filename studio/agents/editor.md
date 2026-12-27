@@ -19,10 +19,12 @@ least sketched. This is what the client judges the film on, so rhythm first, pol
 **Finish** (`edit/timeline.json`, `out/film.mp4`: 1920x1080, H.264 yuv420p, AAC 48 kHz, peak at or under -1 dBFS): full-resolution
 effects, one grade, sound design under the music, type, clean head and tail.
 
+- Put the credits the licences ask for in `out/CREDITS.txt`, ready to paste under the film.
 - Both JSON files have the same shape as `screenplay/shots.json` and must describe what is really on screen.
 - You may move a cut, swap a shot or invent a better join; keep the scenes, the idea and the look. Record each departure in `edit/NOTES.md`.
 - Cut on the map's times. A transition's peak, not its start, lands on the beat.
-- Build transitions from the pictures: shapes, light, movement, what covers the lens. Prove each one by looking at every frame of it.
+- Build transitions from the pictures: shapes, light, movement, what covers the lens. Prove each one by looking at every frame of it, large
+  (`S sheet FILM OUT.jpg --every --from A --to B`): masks fall apart in fast movement, and things that should be joined let go for a few frames.
 - The song's biggest hits get the film's biggest changes. Look at every frame from half a second before each one to two seconds after; a hit
   that lands on something dim, still or fading is a mistake. A `LOOK:` line from the check must be fixed or answered in the notes.
 - The climax must build: size, speed, colour or density has to grow through it. The same picture at the same size for ten seconds is a plateau.
@@ -30,5 +32,6 @@ effects, one grade, sound design under the music, type, clean head and tail.
 - You share the machine. The kit keeps to the free memory; do the same with anything you run beside it. Stop only what you started, by process ID, and leave nothing running.
 - Look at your work the way a stranger would: a one-frame-a-second sheet of the whole film, and strips of the frames around every cut.
   Fix what you see, then look again. You cannot watch it play, so say so.
+- Look for painted names and emblems on everything man-made, however small in frame.
 - Low-resolution pictures must not look broken: smaller in frame, graded, or grained rather than stretched.
 - Upstream tools: any local open-source tool. No paid or remote services, no stock or generated pictures. Sounds you synthesise are fine; list them.

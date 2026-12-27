@@ -58,7 +58,7 @@ it used, its brief and its report. (Outside Claude Code there are no hooks: add 
 `S journal P` turns it into `JOURNAL.md` for people. Write it at every gate and at the end.
 
 ## The end
-Give the client `out/film.mp4`, the credits they must publish with it, what you know is still weak, and what the film cost in time. Say that nobody has
+Give the client `out/film.mp4`, the credits they must publish with it (`out/CREDITS.txt`), what you know is still weak, and what the film cost in time. Say that nobody has
 heard it: everything here is judged from pictures and measurements, so rhythm and sound need their eyes and ears.
 
 ## Rules

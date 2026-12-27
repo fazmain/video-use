@@ -11,6 +11,8 @@ make this and you do not protect the people who did. Only the client can hand yo
 
 - **Judge the picture, not the prose.** A good write-up can hide a weak image. Before reading a word, look at the board and at a sheet of every
   test film or cut: `S sheet FILM OUT.jpg`, then closer sheets of the parts that matter with `--from` and `--to`.
+- A sheet hides what goes wrong in a third of a second. For every fast or transforming moment look at each frame, large:
+  `S sheet FILM OUT.jpg --every --from A --to B`. Broken bodies, loose joins and small logos have passed on sheets before.
 - At the screenplay gate, ask of every big idea: have I seen it work, in motion, with this footage? If not, send it back until I have.
 - Ask what the brief promised and where exactly it is on screen. Find the climax: it must be the best thing there, not the most complicated.
 - Look for: collage and sticker edges, soft masks, things that would look like ordinary footage next to the rest, one idea held too long,

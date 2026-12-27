@@ -9,6 +9,7 @@
   studio.py twins  PROJECT                finds the same footage hiding in two clips; writes log/twins.json
   studio.py kit    PROJECT                puts the render kit in edit/src/, with the approved screenplay already playing as plain cuts
   studio.py sheet  FILM OUT.jpg [--from S --to S --count N]     frames of a film in order, to judge it by eye
+  studio.py sheet  FILM OUT.jpg --every --from S --to S         every frame, large, eight to a sheet: for fast moments
   studio.py note   PROJECT KIND TEXT --who NAME [--data JSON] [--file PATH ...]
                                           kinds: start done decision problem fix lesson cost human
   studio.py journal PROJECT               writes JOURNAL.md, the whole production in order
@@ -402,6 +403,8 @@ def check(root, stage):
         check_film(film, total, errors, notes, full=True, sections=music.get("sections", []))
         if film.is_file():
             notes += lookalikes(film, shots, motifs)
+        if not (root / "out" / "CREDITS.txt").is_file():
+            notes.append("no out/CREDITS.txt: must anyone be credited, for the music or the pictures?")
     if stage == "review":
         rs = sorted((root / "review").glob("review-*.json"), key=lambda p: int(re.sub(r"\D", "", p.stem) or 0))
         rev = load(rs[-1], errors) if rs else errors.append("missing review/review-1.json")
@@ -521,6 +524,17 @@ def cmd_sheet(a):
     if not d:
         sys.exit(f"cannot read {a.film}")
     t0, t1 = a.start or 0, min(a.end or d, d)
+    if a.every:
+        if t1 - t0 > 4:
+            sys.exit("--every is for fast moments: give --from and --to, four seconds apart at most")
+        out = Path(a.out)
+        for old in out.parent.glob(f"{out.stem}-[0-9][0-9]{out.suffix}"):
+            old.unlink()
+        p = run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(t0), "-t", str(t1 - t0), "-i", a.film, "-vf",
+                 "scale=960:-2,tile=2x4:padding=4", "-fps_mode", "passthrough", "-q:v", "2", str(out.with_name(f"{out.stem}-%02d{out.suffix}"))])
+        made = sorted(x.name for x in out.parent.glob(f"{out.stem}-[0-9][0-9]{out.suffix}"))
+        sys.exit(p.stderr) if p.returncode else print(f"{', '.join(made)}: every frame of {t0:.2f}-{t1:.2f} s, eight to a sheet, left to right")
+        return
     cols = 6
     rows = -(-a.count // cols)
     p = run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(t0), "-t", str(t1 - t0), "-i", a.film, "-vf",
@@ -648,6 +662,7 @@ def main():
     p = sub.add_parser("kit"); p.add_argument("project"); p.set_defaults(f=cmd_kit)
     p = sub.add_parser("sheet"); p.add_argument("film"); p.add_argument("out"); p.set_defaults(f=cmd_sheet)
     p.add_argument("--from", dest="start", type=float); p.add_argument("--to", dest="end", type=float); p.add_argument("--count", type=int, default=48)
+    p.add_argument("--every", action="store_true")
     p = sub.add_parser("journal"); p.add_argument("project"); p.set_defaults(f=cmd_journal)
     p = sub.add_parser("sha"); p.add_argument("project"); p.set_defaults(f=lambda a: print(digest(Path(a.project), GATES["final"])))
     p = sub.add_parser("check"); p.add_argument("project"); p.add_argument("stage", choices=STAGES); p.set_defaults(f=cmd_check)

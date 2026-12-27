@@ -261,3 +261,17 @@ def test_kit_plays_the_screenplay_and_redoes_only_what_changed(project):
     (src / "helper.py").write_text("LIGHT = 1 / 0")
     code, said = render()
     assert code != 0 and "ZeroDivisionError" in said
+
+
+def test_a_fast_moment_can_be_seen_frame_by_frame(project, tmp_path):
+    r = cli("sheet", project / "out/film.mp4", tmp_path / "s.jpg", "--every", "--from", "0.5", "--to", "1")
+    assert r.returncode == 0, r.stderr
+    assert sorted(p.name for p in tmp_path.glob("s-*.jpg")) == ["s-01.jpg", "s-02.jpg"]
+
+
+def test_missing_credits_are_mentioned(project):
+    for g in ("screenplay", "rough"):
+        cli("gate", project, g, "approve", "--by", "client")
+    assert "CREDITS.txt" in cli("check", project, "final").stdout
+    (project / "out/CREDITS.txt").write_text("Music: someone")
+    assert "CREDITS.txt" not in cli("check", project, "final").stdout
