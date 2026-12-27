@@ -10,6 +10,8 @@
   studio.py kit    PROJECT                puts the render kit in edit/src/, with the approved screenplay already playing as plain cuts
   studio.py sheet  FILM OUT.jpg [--from S --to S --count N]     frames of a film in order, to judge it by eye
   studio.py sheet  FILM OUT.jpg --every --from S --to S         every frame, large, eight to a sheet: for fast moments
+                                          (clips recorded in HDR or a camera's log curve are shown as they are meant to look)
+  studio.py colour PROJECT CLIP|all KIND  says how clips were recorded, when the files do not: sdr hlg pq slog3 vlog ... or a .cube file
   studio.py note   PROJECT KIND TEXT --who NAME [--data JSON] [--file PATH ...]
                                           kinds: start done decision problem fix lesson cost human
   studio.py journal PROJECT               writes JOURNAL.md, the whole production in order
@@ -34,17 +36,17 @@ KINDS = ["start", "done", "decision", "problem", "fix", "lesson", "cost", "human
 W, H = 32, 18  # size of the pictures used for comparing frames
 VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".mpg", ".mpeg", ".avi", ".mts", ".mxf"}
 SOUND = {".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".aif", ".aiff"}
-WORDS = {".srt", ".vtt", ".ass", ".txt", ".md"}
+WORDS = {".srt", ".vtt", ".ass", ".txt", ".md", ".cube"}
 TAIL = 0.15  # seconds a film may differ from its timeline
 
 
-def run(cmd):
-    return subprocess.run(cmd, capture_output=True, text=True)
+def run(cmd, cwd=None):
+    return subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
 
 
 def probe(path):
     p = run(["ffprobe", "-v", "error", "-show_entries",
-             "stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt:format=duration", "-of", "json", str(path)])
+             "stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt,color_transfer:stream_tags:format=duration:format_tags", "-of", "json", str(path)])
     return json.loads(p.stdout) if p.returncode == 0 and p.stdout.strip() else {}
 
 
@@ -59,6 +61,73 @@ def load(path, errors):
         errors.append(f"missing {path}")
     except json.JSONDecodeError as e:
         errors.append(f"{path} is not valid JSON: {e}")
+
+
+LOGS = {r"s-?log-?3\W*s-?gamut-?3(?!\W*cine)": "slog3-sgamut3", r"s-?log-?3": "slog3", r"\bv-?log\b": "vlog", r"f-?log-?2": "flog2", r"\bf-?log\b": "flog",
+        r"\bn-?log\b": "nlog", r"c(anon)?[- ]?log-?3": "clog3", r"\bd-?log\b(?![- ]?m)": "dlog", r"apple\W?log": "applelog"}
+
+
+def recorded_as(path, info):
+    """How a clip's colour was recorded: from what the file says, or a guess with a question mark from what the picture looks like."""
+    v = next((s for s in info.get("streams", []) if s["codec_type"] == "video"), {})
+    kind = {"arib-std-b67": "hlg", "smpte2084": "pq"}.get(v.get("color_transfer"))
+    if kind:
+        return kind
+    said = json.dumps([v.get("tags", {}), info.get("format", {}).get("tags", {})])
+    with open(path, "rb") as f:                         # Sony writes it into the file, near one of its ends
+        ends = f.read(1 << 21)
+        f.seek(max(0, path.stat().st_size - (1 << 21)))
+        ends += f.read()
+    sony = [m.decode() for m in re.findall(rb'Capture(?:GammaEquation|ColorPrimaries)"\s+value="([^"]{3,30})"', ends)]
+    side = path.with_name(path.stem + "M01.XML")        # or beside it
+    sony += re.findall(r'Capture(?:GammaEquation|ColorPrimaries)"\s+value="([^"]{3,30})"', side.read_text(errors="replace")) if side.is_file() else []
+    for text in (" ".join(sony), said):
+        for pattern, name in LOGS.items():
+            if re.search(pattern, text, re.I):
+                return name
+    d, n = float(info["format"].get("duration", 0)), 6
+    lum, tone = [], []
+    for i in range(n):
+        raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{d * (i + .5) / n:.3f}", "-i", str(path), "-frames:v", "1", "-vf",
+                              "scale=64:36:flags=area,format=rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
+        px = list(zip(raw[::3], raw[1::3], raw[2::3]))
+        lum += [(a + 2 * b + c) / 4 for a, b, c in px]
+        tone += [max(p) - min(p) for p in px]
+    if not lum:
+        return "sdr"
+    lum.sort()
+    low, high = lum[len(lum) // 50], lum[-1 - len(lum) // 50]
+    return "sdr?" if low > 28 and high < 205 and sum(tone) / len(tone) < 32 else "sdr"      # nothing dark, nothing bright, little colour
+
+
+def recorded(root):
+    rows = [x.split("\t") for x in (root / "clips.tsv").read_text().splitlines()]
+    return {x[0]: x[rows[0].index("colour")] for x in rows[1:]} if "colour" in rows[0] else {}
+
+
+def tools():
+    """the Python that `setup` made, or this one"""
+    home = Path(os.environ.get("STUDIO_HOME") or Path.home() / ".cache" / "studio") / "venv"
+    py = home / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    return str(py) if py.is_file() else sys.executable
+
+
+def seen_right(film):
+    """the filter that makes a clip of a project look as meant, or nothing, and the folder ffmpeg must run in"""
+    film = Path(film).absolute()
+    root = film.parent.parent
+    kind = recorded(root).get(film.name, "sdr").rstrip("?") if film.parent.name == "clips" and (root / "clips.tsv").is_file() else "sdr"
+    if kind == "sdr":
+        return "", None
+    cubes = root / "log" / "colour"
+    cubes.mkdir(parents=True, exist_ok=True)
+    out = cubes / f"{hashlib.sha1(kind.encode()).hexdigest()[:8]}.cube"
+    if not out.is_file():
+        r = run([tools(), str(Path(__file__).parent / "kit" / "curves.py"), str(root / kind) if kind.endswith(".cube") else kind, str(out)])
+        if r.returncode:
+            sys.exit(f"cannot show {film.name} as {kind}: {(r.stderr or r.stdout).strip().splitlines()[-1]}. Run `studio.py setup` first?")
+    matrix = "in_color_matrix=bt2020:" if kind in ("hlg", "pq") else ""
+    return f"scale={matrix}flags=accurate_rnd,format=gbrp12le,lut3d=file={out.name},", cubes
 
 
 def digest(root, files):
@@ -368,6 +437,28 @@ def lookalikes(path, shots, motifs=()):
     return out
 
 
+def check_colour(root, shots, errors, notes):
+    """Only when the film is made with the kit, which does the colour."""
+    grade, told = root / "edit" / "src" / "grade.json", root / "edit" / "colour.json"
+    kinds, used = recorded(root), {c.get("clip") for s in shots for c in s.get("sources", [])}
+    unsure = sorted(c for c in used if kinds.get(c, "").endswith("?"))
+    if unsure:
+        notes.append(f"LOOK: {', '.join(unsure[:5])}: flat and pale; if that is a camera's log curve, say which with `studio.py colour`")
+    if not (root / "edit" / "src" / "film.json").is_file():
+        return
+    if not grade.is_file():
+        notes.append("LOOK: no colour work yet: run colour.py balance, board and check in edit/src")
+        return
+    sha = hashlib.sha256(grade.read_bytes()).hexdigest()
+    report = json.loads(told.read_text()) if told.is_file() else {}
+    if report.get("grade") != sha:
+        errors.append("the colours have changed since they were last measured: run colour.py check in edit/src")
+    notes += [f"LOOK: {x}" for x in report.get("look_at", [])]
+    seen = state(root)["gates"].get("rough", {})
+    if seen.get("grade") and seen["grade"] != sha:
+        notes.append("LOOK: the colours have changed since the client approved the rough cut: show them edit/colour-*.jpg")
+
+
 def check(root, stage, measure=True):
     """Errors and notes for a stage. Without `measure` the film itself is not played through, which takes minutes."""
     errors, notes = [], []
@@ -430,6 +521,7 @@ def check(root, stage, measure=True):
     twins = root / "log" / "twins.json"
     errors += e + (check_twins(shots, json.loads(twins.read_text())) if twins.is_file() else [])
     notes.append(f"cut list: {stats}; {on_music(shots, music):.0%} of cuts on the music; motifs: {motifs or 'none'}")
+    check_colour(root, shots, errors, notes)
     if stage == "rough":
         film = root / "edit" / "rough.mp4"
         if not film.is_file():
@@ -497,7 +589,8 @@ def cmd_init(a):
         sys.exit(f"--hand-over takes {', '.join(GATES)}")
     for d in ("clips", "log", "music", "screenplay", "edit", "out", "review", "client"):
         (root / d).mkdir(parents=True, exist_ok=True)
-    rows, taken = ["name\tseconds\twidth\theight\tfps\tsound"], set()
+    colours = {}
+    rows, taken = ["name\tseconds\twidth\theight\tfps\tsound\tcolour"], set()
     for p in files:
         info = probe(p)
         v = next((s for s in info.get("streams", []) if s["codec_type"] == "video"), None)
@@ -509,11 +602,12 @@ def cmd_init(a):
         n, m = (int(x) for x in v["r_frame_rate"].split("/"))
         (root / "clips" / name).symlink_to(p.resolve())
         sound = "yes" if any(s["codec_type"] == "audio" for s in info["streams"]) else "no"
-        rows.append(f"{name}\t{float(info['format']['duration']):.3f}\t{v['width']}\t{v['height']}\t{n / (m or 1):.3f}\t{sound}")
+        colours[name] = recorded_as(p.resolve(), info)
+        rows.append(f"{name}\t{float(info['format']['duration']):.3f}\t{v['width']}\t{v['height']}\t{n / (m or 1):.3f}\t{sound}\t{colours[name]}")
     (root / "clips.tsv").write_text("\n".join(rows) + "\n")
     (root / "music" / ("source" + songs[0].suffix)).symlink_to(songs[0].resolve())
     words = [p for p in here if p.suffix.lower() in WORDS]
-    for p in words:  # subtitles, transcripts and notes that came with the clips
+    for p in words:  # subtitles, transcripts, notes and colour tables that came with the clips
         (root / "client" / "given").mkdir(exist_ok=True)
         shutil.copy2(p, root / "client" / "given" / "_".join(p.relative_to(src).parts))
     brief = a.brief
@@ -526,6 +620,39 @@ def cmd_init(a):
            + (f"; the client handed over: {', '.join(handed)}" if handed else ""))
     print(f"{len(rows) - 1} clips and {songs[0].name} ready in {root}"
           + (f"; {len(words)} text files kept in client/given" if words else "") + ("" if brief else "; BRIEF.md is still to be written"))
+    kinds = {k: [n for n in colours if colours[n] == k] for k in dict.fromkeys(colours.values()) if k != "sdr"}
+    for k, names in kinds.items():
+        some = ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
+        print(f"flat and pale, perhaps a camera's log curve that the file does not name: {some}. Look, and set it with `colour`" if k == "sdr?"
+              else f"recorded as {k}, will be converted: {some}")
+
+
+def cmd_colour(a):
+    root = Path(a.project)
+    known = re.findall(r'^    "([\w-]+)": \(', (Path(__file__).parent / "kit" / "curves.py").read_text(), re.M)
+    kind = a.kind
+    if kind.endswith(".cube"):
+        src = next((p for p in (Path(kind), root / kind) if p.is_file()), None)
+        if not src:
+            sys.exit(f"no such file: {kind}")
+        if root.resolve() not in src.resolve().parents:
+            (root / "client" / "given").mkdir(parents=True, exist_ok=True)
+            src = Path(shutil.copy2(src, root / "client" / "given" / src.name))
+        kind = str(src.resolve().relative_to(root.resolve()))
+    elif kind not in known:
+        sys.exit(f"{kind}: not one of {', '.join(known)}, and not a .cube file")
+    rows = [x.split("\t") for x in (root / "clips.tsv").read_text().splitlines()]
+    if "colour" not in rows[0]:
+        rows = [rows[0] + ["colour"]] + [x + ["sdr"] for x in rows[1:]]
+    at, hit = rows[0].index("colour"), 0
+    for x in rows[1:]:
+        if a.clip in ("all", x[0]):
+            x[at], hit = kind, hit + 1
+    if not hit:
+        sys.exit(f"no clip {a.clip}")
+    (root / "clips.tsv").write_text("\n".join("\t".join(x) for x in rows) + "\n")
+    record(root, "decision", "studio", f"{a.clip}: recorded as {kind}")
+    print(f"{hit} clips are {kind}")
 
 
 def cmd_twins(a):
@@ -564,21 +691,22 @@ def cmd_sheet(a):
     if not d:
         sys.exit(f"cannot read {a.film}")
     t0, t1 = a.start or 0, min(a.end or d, d)
+    right, where = seen_right(a.film)
     if a.every:
         if t1 - t0 > 4:
             sys.exit("--every is for fast moments: give --from and --to, four seconds apart at most")
         out = Path(a.out)
         for old in out.parent.glob(f"{out.stem}-[0-9][0-9]{out.suffix}"):
             old.unlink()
-        p = run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(t0), "-t", str(t1 - t0), "-i", a.film, "-vf",
-                 "scale=960:-2,tile=2x4:padding=4", "-fps_mode", "passthrough", "-q:v", "2", str(out.with_name(f"{out.stem}-%02d{out.suffix}"))])
+        p = run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(t0), "-t", str(t1 - t0), "-i", os.path.abspath(a.film), "-vf",
+                 right + "scale=960:-2,tile=2x4:padding=4", "-fps_mode", "passthrough", "-q:v", "2", str(out.absolute().with_name(f"{out.stem}-%02d{out.suffix}"))], where)
         made = sorted(x.name for x in out.parent.glob(f"{out.stem}-[0-9][0-9]{out.suffix}"))
         sys.exit(p.stderr) if p.returncode else print(f"{', '.join(made)}: every frame of {t0:.2f}-{t1:.2f} s, eight to a sheet, left to right")
         return
     cols = 6
     rows = -(-a.count // cols)
-    p = run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(t0), "-t", str(t1 - t0), "-i", a.film, "-vf",
-             f"fps={a.count / (t1 - t0)},scale=400:-2,tile={cols}x{rows}:padding=4", "-frames:v", "1", "-q:v", "3", a.out])
+    p = run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(t0), "-t", str(t1 - t0), "-i", os.path.abspath(a.film), "-vf",
+             right + f"fps={a.count / (t1 - t0)},scale=400:-2,tile={cols}x{rows}:padding=4", "-frames:v", "1", "-q:v", "3", os.path.abspath(a.out)], where)
     sys.exit(p.stderr) if p.returncode else print(f"{a.out}: {t0:.2f}-{t1:.2f} s, one frame every {(t1 - t0) / a.count:.2f} s, left to right")
 
 
@@ -608,8 +736,11 @@ def cmd_gate(a):
     if not sha:
         sys.exit(f"nothing to decide on: {', '.join(GATES[a.gate])}")
     st = state(root)
+    grade = root / "edit" / "src" / "grade.json"
     entry = {"gate": a.gate, "decision": a.decision, "by": a.by, "note": a.note, "sha": sha,
              "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    if a.gate == "rough" and grade.is_file():
+        entry["grade"] = hashlib.sha256(grade.read_bytes()).hexdigest()
     st["gates"][a.gate] = entry
     st["history"].append(entry)
     tmp = root / "state.json.tmp"
@@ -668,7 +799,7 @@ def cmd_kit(a):
     if not songs:
         sys.exit("no song in music/")
     dst.mkdir(parents=True, exist_ok=True)
-    for f in sorted((Path(__file__).parent / "kit").glob("*.py")):
+    for f in sorted(p for p in (Path(__file__).parent / "kit").iterdir() if p.is_file()):
         shutil.copy2(f, dst / f.name)
     shutil.copy2(play, dst / "cuts.json")
     film = {"fps": 30, "size": [1920, 1080], "length": shots[-1]["t1"], "sound": str(songs[0].relative_to(root)), "scenes": [["cuts", 0]]}
@@ -699,6 +830,7 @@ def main():
     p = sub.add_parser("status"); p.add_argument("project"); p.set_defaults(f=cmd_status)
     p = sub.add_parser("note"); p.add_argument("project"); p.add_argument("kind", choices=KINDS); p.add_argument("text"); p.set_defaults(f=cmd_note)
     p.add_argument("--who", required=True); p.add_argument("--data"); p.add_argument("--file", action="append", default=[]); p.add_argument("--at")
+    p = sub.add_parser("colour"); p.add_argument("project"); p.add_argument("clip"); p.add_argument("kind"); p.set_defaults(f=cmd_colour)
     p = sub.add_parser("twins"); p.add_argument("project"); p.set_defaults(f=cmd_twins)
     p = sub.add_parser("kit"); p.add_argument("project"); p.set_defaults(f=cmd_kit)
     p = sub.add_parser("sheet"); p.add_argument("film"); p.add_argument("out"); p.set_defaults(f=cmd_sheet)

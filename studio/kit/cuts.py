@@ -5,7 +5,7 @@ It shows the first source of each shot, cropped to fill the frame, at the speed 
 """
 import json
 
-from core import FPS, HERE, H, W, Src, cover, fr, np, view
+from core import FPS, HERE, H, W, Src, cover, fit, fr, np, view
 
 SHOTS = json.loads((HERE / "cuts.json").read_text())["shots"]
 
@@ -24,7 +24,7 @@ class Scene:
         for key in {p[2] for p in self.play.values()}:
             at = [p[1] for p in self.play.values() if p[2] == key]
             clip = next(p[0] for p in self.play.values() if p[2] == key)
-            self.src[key] = Src(clip, min(at), max(at)), cover(clip)
+            self.src[key] = Src(clip, min(at), max(at), fit(clip, cover(clip))), cover(clip)
 
     def frame(self, i):
         if i not in self.play:

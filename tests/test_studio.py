@@ -294,3 +294,157 @@ def test_status_is_quick_and_does_not_play_the_films(project, monkeypatch, capsy
     assert "review" in capsys.readouterr().out
     (project / "out/film.mp4").unlink()
     assert "missing out/film.mp4" in studio.check(project, "final", measure=False)[0]
+
+
+def film_project(tmp_path, clips, shots):
+    """a project with the kit in place; clips: name -> kind"""
+    for d in ("clips", "edit/src", "music"):
+        (tmp_path / d).mkdir(parents=True, exist_ok=True)
+    (tmp_path / "clips.tsv").write_text("name\tseconds\tcolour\n" + "".join(f"{n}\t1\t{k}\n" for n, k in clips.items()))
+    for f in (p for p in (TOOL.parent / "kit").iterdir() if p.is_file()):
+        (tmp_path / "edit/src" / f.name).write_bytes(f.read_bytes())
+    (tmp_path / "edit/src/film.json").write_text(json.dumps({"fps": 30, "size": [1920, 1080], "length": 1, "sound": "music/s.wav", "scenes": [["cuts", 0]]}))
+    (tmp_path / "edit/src/cuts.json").write_text(json.dumps({"shots": shots}))
+    return dict(os.environ, FILM_CACHE=str(tmp_path / "cache"), PYTHONDONTWRITEBYTECODE="1")
+
+
+def kit(root, env, code):
+    r = subprocess.run([sys.executable, "-c", code], cwd=root / "edit/src", env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+COLOURS = [(.18, .18, .18), (.02, .02, .02), (.3, .2, .12), (.05, .12, .3), (.1, .25, .08)]  # light, Rec.709: grey, near black, skin, blue, green
+
+
+def write_patches(path, kind):
+    """The colours above as a camera would record them. Written apart from the kit's own arithmetic, from the makers' encoding formulas."""
+    np = pytest.importorskip("numpy")
+    x = np.array(COLOURS)
+    wide = {"slog3": [[.64585, .25911, .09504], [.08776, .75966, .15257], [.03696, .12936, .83368]],     # Rec.709 to S-Gamut3.Cine
+            "hlg": [[.6274, .3293, .0433], [.0691, .9195, .0114], [.0164, .0880, .8956]]}                 # Rec.709 to Rec.2020 (BT.2087)
+    if kind == "slog3":
+        v = (420 + np.log10((x @ np.array(wide["slog3"]).T + .01) / .19) * 261.5 - 64) / 876              # file numbers, written as video levels
+        tags = []
+    elif kind == "hlg":
+        e = x @ np.array(wide["hlg"]).T / 3.75
+        v = np.where(e <= 1 / 12, np.sqrt(3 * e), .17883277 * np.log(np.maximum(12 * e - .28466892, 1e-9)) + .55991073)
+        tags = ["-color_trc", "arib-std-b67", "-color_primaries", "bt2020", "-colorspace", "bt2020nc"]
+    else:
+        v = np.where(x < .018, 4.5 * x, 1.099 * x ** .45 - .099)
+        tags = []
+    row = np.repeat(np.clip(v, 0, 1), 256, 0)
+    raw = (np.repeat(row[None], 720, 0) * 65535 + .5).astype("<u2").tobytes()
+    m = "bt2020" if kind == "hlg" else "bt709"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb48le", "-s", "1280x720", "-r", "10", "-i", "-", "-vf",
+                    f"scale=out_color_matrix={m}:out_range=tv:flags=accurate_rnd,format=yuv444p10le,loop=9:1", *tags, "-c:v", "libx264", "-qp", "4",
+                    str(path)], input=raw, check=True)
+
+
+@pytest.mark.parametrize("kind", ["sdr", "slog3", "hlg"])
+def test_clips_come_out_in_their_true_colours(tmp_path, kind):
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    env = film_project(tmp_path, {"a.mp4": kind}, [])
+    write_patches(tmp_path / "clips/a.mp4", kind)
+    if kind == "hlg":
+        assert studio.recorded_as(tmp_path / "clips/a.mp4", studio.probe(tmp_path / "clips/a.mp4")) == "hlg"
+    got = kit(tmp_path, env, "import json; from core import load; print(json.dumps(load('a.mp4', 0, .2)[0][360, 128::256, ::-1].tolist()))")
+    x = np.array(COLOURS)
+    want = 255 * np.where(x < .018, 4.5 * x, 1.099 * x ** .45 - .099)
+    assert np.abs(np.array(got) - want).max() <= 3, (got, want.round())
+
+
+def curves():
+    pytest.importorskip("numpy")
+    s = importlib.util.spec_from_file_location("curves", TOOL.parent / "kit/curves.py")
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+@pytest.mark.parametrize("kind, grey", [("slog3", 420 / 1023), ("vlog", .4233), ("flog", .4593), ("flog2", .391), ("nlog", .3637), ("clog3", .3434),
+                                        ("dlog", .3988), ("applelog", .4883), ("hlg", .38), ("pq", .38)])
+def test_every_camera_curve_puts_middle_grey_where_its_maker_says(kind, grey):
+    assert abs(float(curves().KINDS[kind][0](grey)) - .18) < .003
+
+
+def test_colour_changes_only_what_it_is_asked_to(tmp_path):
+    c = curves()
+    import numpy as np
+    v = np.random.RandomState(1).rand(500, 3)
+    assert np.array_equal(c.develop(v), v)
+    grey = np.array([[.3, .3, .3]])
+    assert abs(c._709(c.develop(grey, grade={"exposure": 1}))[0, 0] / c._709(grey)[0, 0] - 2) < .01
+    warm, pink = c.develop(grey, grade={"temp": .3})[0], c.develop(grey, grade={"tint": .3})[0]
+    assert warm[0] > .3 > warm[2] and pink[1] < .3 < pink[0]
+    assert abs(warm @ c.LUMA - .3) < .01                                      # warmer, not brighter
+    for g in ({"exposure": 3}, {"contrast": 2}):                              # nothing is clipped off: the order of tones survives
+        ramp = c.develop(np.repeat(np.linspace(0, 1, 50)[:, None], 3, 1), grade=g)[:, 0]
+        assert (np.diff(ramp) > 0).all() and ramp[-1] == 1
+    c.write_cube(tmp_path / "same.cube", 9)
+    assert np.abs(c.develop(v, kind="same.cube", folder=tmp_path) - v).max() < 1e-4
+    c.write_cube(tmp_path / "dark.cube", 17, grade={"exposure": -1})
+    half = c.develop(v, look_={"lut": "dark.cube", "strength": .5}, folder=tmp_path)
+    assert half.mean() < v.mean() - .03 and half.mean() > c.develop(v, grade={"exposure": -1}).mean()
+
+
+def test_how_a_clip_was_recorded_is_found_out(tmp_path):
+    def kind(name, *args, tail=b""):
+        p = tmp_path / name
+        ff("-f", "lavfi", "-i", args[0], "-t", 1, *args[1:], p)
+        p.write_bytes(p.read_bytes() + tail)
+        return studio.recorded_as(p, studio.probe(p))
+    assert kind("a.mp4", "testsrc=s=320x180") == "sdr"
+    assert kind("b.mp4", "testsrc=s=320x180", tail=b'<Item name="CaptureGammaEquation" value="s-log3-cine"/><Item name="CaptureColorPrimaries" value="s-gamut3-cine"/>') == "slog3"
+    assert kind("c.mp4", "testsrc=s=320x180", tail=b'<Item name="CaptureGammaEquation" value="s-log3"/><Item name="CaptureColorPrimaries" value="s-gamut3"/>') == "slog3-sgamut3"
+    assert kind("d.mp4", "testsrc=s=320x180", "-metadata", "comment=Shot in V-Log") == "vlog"
+    assert kind("e.mp4", "testsrc=s=320x180", "-metadata", "comment=DJI D-Log M") == "sdr"      # no published curve: never guess one
+    assert kind("f.mp4", "testsrc=s=320x180", "-vf", "hue=s=0.1,lutyuv=y=90+val/4") == "sdr?"
+
+
+def test_grading_redoes_only_what_it_touches_and_the_check_follows(tmp_path):
+    pytest.importorskip("cv2")
+    shots = [dict(shot(1, 0, 4, "a.mp4", 0, 3.9), scene=1), dict(shot(2, 4, 8, "b.mp4", 0, 3.9), scene=1)]
+    env = film_project(tmp_path, {"a.mp4": "sdr", "b.mp4": "sdr"}, shots)
+    src = tmp_path / "edit/src"
+    (src / "film.json").write_text(json.dumps({"fps": 5, "size": [320, 180], "length": 8, "sound": "music/s.wav", "scenes": [["cuts", 0]]}))
+    env["FILM_H"] = "180"
+    room = "gradients=s=320x180:r=5:c0=0x303030:c1=0xe0e0e0:n=2:speed=0.00001:seed=3:d=4"
+    ff("-f", "lavfi", "-i", room, tmp_path / "clips/a.mp4")
+    ff("-f", "lavfi", "-i", room + ",lutrgb=r=val*0.55:g=val*0.6:b=val*0.75", tmp_path / "clips/b.mp4")
+    ff("-f", "lavfi", "-i", "sine=d=8", tmp_path / "music/s.wav")
+
+    def go(*args):
+        r = subprocess.run([sys.executable, *args], cwd=src, env=env, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr + r.stdout
+        return r.stdout
+
+    assert "one scene: the" in go("colour.py", "check")
+    go("colour.py", "balance")
+    b = json.loads((src / "grade.json").read_text())
+    assert b["shots"]["s2"]["exposure"] > .2 and b["shots"]["s2"]["temp"] > .1 and b["shots"]["s1"]["exposure"] <= 0     # darker and bluer: lifted, warmed
+    assert "nothing stands out" in go("colour.py", "check")
+    go("colour.py", "board")
+    assert (tmp_path / "edit/colour-01.jpg").stat().st_size > 5000
+    assert "2 segments" in go("render.py") and "0 segments" in go("render.py")
+    b["shots"]["s2"].update(exposure=.9, hand=True)
+    (src / "grade.json").write_text(json.dumps(b))
+    said, notes = [], []
+    studio.check_colour(tmp_path, shots, said, notes)
+    assert "have changed" in said[0]
+    assert "1 segments" in go("render.py")
+    go("colour.py", "balance")
+    assert json.loads((src / "grade.json").read_text())["shots"]["s2"]["exposure"] == .9       # a hand-made choice stays
+
+
+def test_naming_a_curve_changes_how_a_clip_is_shown(project, tmp_path):
+    pytest.importorskip("numpy")
+    assert cli("colour", project, "a.mp4", "polaroid").returncode != 0
+    plain = tmp_path / "1.png"
+    assert cli("sheet", project / "clips/a.mp4", plain, "--count", 1).returncode == 0
+    assert cli("colour", project, "all", "slog3").returncode == 0
+    assert studio.recorded(project) == {"a.mp4": "slog3", "b.mp4": "slog3"}
+    r = cli("sheet", project / "clips/a.mp4", tmp_path / "2.png", "--count", 1)
+    assert r.returncode == 0, r.stderr
+    assert plain.read_bytes() != (tmp_path / "2.png").read_bytes()

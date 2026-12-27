@@ -2,6 +2,7 @@
 
 film.json beside this file holds the settings. FILM_H picks the height the film is made at: 540 for looking, 1080 for the finish.
 Pictures are float32 or uint8 arrays, BGR, 0-255. Lengths written in 1080 terms are multiplied by S.
+Clips come out of `load` and `Src` with their colour already done: camera curve undone, shot balanced, look applied (grade.json, see colour.py).
 """
 import functools
 import hashlib
@@ -10,6 +11,7 @@ import math
 import os
 import re
 import subprocess
+import threading
 from pathlib import Path
 
 for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # each segment is its own process; one thread each
@@ -17,9 +19,11 @@ for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # eac
 import cv2
 import numpy as np
 
+import curves
+
 cv2.setNumThreads(1)
 HERE = Path(__file__).resolve().parent
-ROOT = Path(os.environ.get("FILM_ROOT", HERE.parents[1]))
+ROOT = Path(os.environ.get("FILM_ROOT", HERE.parents[1])).resolve()
 FILM = json.loads((HERE / "film.json").read_text())
 FPS = FILM["fps"]
 FULL_W, FULL_H = FILM["size"]
@@ -28,8 +32,9 @@ S = H / FULL_H                          # pixels here per pixel of the finished 
 W = round(FULL_W * S / 2) * 2
 LENGTH = FILM["length"]
 CACHE = Path(os.environ.get("FILM_CACHE", Path.home() / ".cache/studio/work" /
-                            f"{ROOT.name}-{hashlib.sha1(str(ROOT).encode()).hexdigest()[:8]}"))
-CACHE.mkdir(parents=True, exist_ok=True)
+                            f"{ROOT.name}-{hashlib.sha1(str(ROOT).encode()).hexdigest()[:8]}")).resolve()
+TABLES = CACHE / "colour"
+TABLES.mkdir(parents=True, exist_ok=True)
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 
 
@@ -92,17 +97,91 @@ def interlaced(clip):
     return yes
 
 
+@functools.lru_cache(None)
+def recorded():
+    """how each clip's colour was recorded, from clips.tsv: sdr, hlg, slog3 ... or a .cube file"""
+    p = ROOT / "clips.tsv"
+    rows = [x.split("\t") for x in p.read_text().splitlines()] if p.exists() else [[]]
+    return {x[0]: x[rows[0].index("colour")] for x in rows[1:]} if "colour" in rows[0] else {}
+
+
+@functools.lru_cache(None)
+def grades():
+    p = HERE / "grade.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def recipe(clip, a, b, book=None):
+    """everything that decides the colour of this stretch: the numbers of the shot in grade.json that shares most of it"""
+    book, name = grades() if book is None else book, clip_path(clip).name
+    kind = recorded().get(name, "sdr").rstrip("?")
+    mine = [g for g in book.get("shots", {}).values() if g["clip"] == name]
+    g = max(mine, key=lambda g: min(b, g["out"]) - max(a, g["in"]), default={})
+    g = {k: g[k] for k in ("exposure", "temp", "tint", "contrast", "saturation", "look") if k in g}
+    return {"kind": kind, "look_": book.get("looks", {}).get(g.pop("look", "main")) or {}, "grade": g}
+
+
+def colour_id(rec):
+    """changes when anything that decides the colour changes, the .cube files too"""
+    h = hashlib.sha1(json.dumps(rec, sort_keys=True).encode())
+    for f in (HERE / "curves.py", ROOT / rec["kind"], ROOT / (rec["look_"].get("lut") or "")):
+        if f.is_file():
+            h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+@functools.lru_cache(None)
+def colour_tags(clip):
+    """matrix and range as ffmpeg's scale wants them. Files that do not say follow the custom: Rec.601 below 720 lines, Rec.709 above."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_space,color_range,pix_fmt",
+                        "-of", "json", str(clip_path(clip))], capture_output=True, text=True, check=True)
+    s = json.loads(r.stdout)["streams"][0]
+    kind = recorded().get(clip_path(clip).name, "sdr").rstrip("?")
+    small = min(props(clip)[:2]) < 720
+    matrix = {"bt709": "bt709", "smpte170m": "bt601", "bt470bg": "bt601", "bt2020nc": "bt2020", "smpte240m": "smpte240m", "fcc": "fcc"}.get(
+        s.get("color_space"), "bt2020" if kind in ("hlg", "pq") else "bt601" if small else "bt709")
+    return matrix, s.get("color_range") == "pc" or s.get("pix_fmt", "").startswith("yuvj")
+
+
+def colour_vf(clip, rec, size=None):
+    """ffmpeg filters that take a clip's own numbers to finished colour, in 12 bits until the very end. Run them in the folder TABLES.
+    rec None: exactly as filmed"""
+    matrix, full = colour_tags(clip)
+    vf = [f"scale={f'{size[0]}:{size[1]}:' if size else ''}in_color_matrix={matrix}:in_range={'pc' if full else 'tv'}:"
+          "flags=lanczos+accurate_rnd+full_chroma_int"]
+    if rec is None or (rec["kind"] == "sdr" and not rec["look_"] and all(rec["grade"].get(k, d) == d for k, d in (
+            ("exposure", 0), ("temp", 0), ("tint", 0), ("contrast", 1), ("saturation", 1)))):
+        return vf + ["format=bgr24"]
+    p = TABLES / f"{colour_id(rec)}{'-full' if full else ''}.cube"
+    if not p.exists():
+        tmp = p.with_name(f"{p.name}.{os.getpid()}-{threading.get_ident()}")
+        curves.write_cube(tmp, **rec, full=full, folder=ROOT)
+        os.replace(tmp, p)
+    return vf + ["format=gbrp12le", f"lut3d=file={p.name}:interp=tetrahedral", "format=bgr24"]
+
+
+USED = {}  # which colour this process gave to which stretch; render.py keeps it, so that a new grade redoes only the segments it touches
+
+
+def fit(clip, w=1.):
+    """The size to load a clip at when view(..., w=w) is the closest you go. Large footage at full size does not fit in memory."""
+    a, b, _ = props(clip)
+    k = min(1., W / (w * a))
+    return max(2, round(a * k / 2) * 2), max(2, round(b * k / 2) * 2)
+
+
 def load(clip, a, b, size=None):
-    """Every frame from a to b seconds at the clip's own rate (uint8). Interlaced clips are repaired."""
+    """Every frame from a to b seconds at the clip's own rate (uint8), colour done. Interlaced clips are repaired."""
     w, h, f = props(clip)
-    vf = ["bwdif=mode=send_frame"] if interlaced(clip) else []
+    rec = recipe(clip, a, b)
+    USED[f"{clip}\t{a}\t{b}"] = colour_id(rec)
+    vf = (["bwdif=mode=send_frame"] if interlaced(clip) else []) + colour_vf(clip, rec, size)
     if size:
         w, h = size
-        vf.append(f"scale={w}:{h}:flags=lanczos")
     n = int(round((b - a) * f)) + 1
     raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "2", "-ss", f"{max(a - .0005, 0):.4f}", "-i", str(clip_path(clip)),
-                          "-frames:v", str(n)] + (["-vf", ",".join(vf)] if vf else []) + ["-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
-                         capture_output=True, check=True).stdout
+                          "-frames:v", str(n), "-vf", ",".join(vf), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
+                         capture_output=True, check=True, cwd=TABLES).stdout
     k = len(raw) // (w * h * 3)
     if not k:
         raise ValueError(f"{clip} has no picture at {a:.2f} s")

@@ -13,7 +13,10 @@ picture is the fact. Then write `screenplay/SCREENPLAY.md`:
 
 1. **Title and logline.** One sentence a stranger would want to see.
 2. **The idea.** What it is really about, in a paragraph. What the first image promises and the last one answers.
-3. **The look.** Palette, contrast, frame, type, grain; what is forbidden. A few rules, kept everywhere.
+3. **The look.** Palette, contrast, frame, type, grain; what is forbidden. A few rules, kept everywhere. Give the colour as numbers too, one look for the
+   film and at most one or two for scenes that need their own: `{"looks": {"main": {"contrast": 1.1, "saturation": 0.9, "shadows": [-0.01, 0, 0.02]}}}`
+   (what may be in it: `look` in the kit's `curves.py`). If the client gave a `.cube`, it is the look: `{"lut": "client/given/X.cube", "strength": 0.8}`.
+   Say which shots must keep their own light: sunset, candles, night.
 4. **The scenes.** For each: time in the song, what we see, what it should feel like, how the music drives it, how it hands over
    to the next. Write what is on screen, not adjectives.
 5. **The transitions.** Name each invented one, say which two shots it joins, what in the picture makes it possible, and how to build it.
@@ -32,4 +35,5 @@ And `screenplay/shots.json`: `{"motifs": [], "shots": [{"id": "s01", "t0": 0, "t
 - **No repeats.** No moment twice, and a clip lives in one place in the film. A run of jump cuts inside one clip is one place. If the film
   needs a returning image, list it in `motifs` and defend it in the screenplay: the client decides.
 - Fewer, better ideas. If a scene can go without being missed, it goes.
-- `screenplay/board.jpg`: one real frame per key shot, in order, labelled with id and time.
+- `screenplay/board.jpg`: one real frame per key shot, in order, labelled with id and time. Take
+  frames from HDR and log clips with `S sheet`, or they come out grey.

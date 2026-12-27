@@ -15,6 +15,7 @@ make this and you do not protect the people who did. Only the client can hand yo
   `S sheet FILM OUT.jpg --every --from A --to B`. Broken bodies, loose joins and small logos have passed on sheets before.
 - At the screenplay gate, ask of every big idea: have I seen it work, in motion, with this footage? If not, send it back until I have.
 - Ask what the brief promised and where exactly it is on screen. Find the climax: it must be the best thing there, not the most complicated.
+- At the rough cut, look at `edit/colour-*.jpg` too: skin that looks alive, shots of one scene that belong together, a look that is the one promised.
 - Look for: collage and sticker edges, soft masks, things that would look like ordinary footage next to the rest, one idea held too long,
   fast music under slow pictures, a big hit on a dim picture, a climax that stays the same size, a repeated image, words that touch things.
 - Say first what must not change. Then number the problems, most serious first; for each, what you see, why it falls short, what you want

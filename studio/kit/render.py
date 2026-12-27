@@ -10,7 +10,7 @@ FILM_H=1080 before any of these makes it full size. FILM_WORKERS limits how many
 film.json: {"fps": 30, "size": [1920, 1080], "length": 148.0, "sound": "edit/sound.wav", "scenes": [["s01_open", 0.0], ["s02_fall", 13.2]]}
 A scene is a file beside this one with  class Scene:  __init__(self, times)  and  frame(self, i) -> picture.
 `times` are the film times this segment needs, so load only those stretches. A segment is out of date when its scene, or a file
-beside it that the scene imports or names, has changed.
+beside it that the scene imports or names, or the colour (grade.json) of a clip it loads, has changed.
 """
 import ast
 import functools
@@ -25,7 +25,7 @@ import sys
 import time
 import traceback
 
-from core import CACHE, FILM, FPS, H, HERE, LENGTH, ROOT, W, Pipe, finished, fr, sheet
+from core import CACHE, FILM, FPS, H, HERE, LENGTH, ROOT, USED, W, Pipe, colour_id, finished, fr, recipe, sheet
 
 STEP = 4  # seconds in a segment, about
 DIR = CACHE / f"seg{H}"
@@ -55,7 +55,7 @@ def uses(module, seen=None):
     seen.add(path.name)
     for node in ast.walk(ast.parse(path.read_text())):
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and 0 < len(node.value) < 100 and "\n" not in node.value:
-            if node.value != "film.json" and (HERE / node.value).is_file():
+            if node.value not in ("film.json", "grade.json") and (HERE / node.value).is_file():
                 seen.add(node.value)
         for name in [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) else []:
             uses(name.split(".")[0], seen)
@@ -76,7 +76,11 @@ def file(j):
 
 def fresh(j):
     t = file(j).with_suffix(".tag")
-    return file(j).exists() and t.exists() and t.read_text() == tag(j[0])
+    if not file(j).exists() or not t.exists():
+        return False
+    mark, *used = t.read_text().split("\n")
+    used = json.loads(used[0]) if used else {}
+    return mark == tag(j[0]) and all(colour_id(recipe(c, float(a), float(b))) == k for (c, a, b), k in ((u.split("\t"), k) for u, k in used.items()))
 
 
 def one(m, x, y):
@@ -88,7 +92,7 @@ def one(m, x, y):
         pipe.put(finished(scene, i))
     pipe.close()
     os.replace(part, p)
-    p.with_suffix(".tag").write_text(mark)
+    p.with_suffix(".tag").write_text(mark + "\n" + json.dumps(USED))
     gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1e9 if sys.platform == "darwin" else 1e6)
     d = time.time() - t
     print(f"{x / FPS:7.2f}-{y / FPS:7.2f} {m:14s} {d:6.1f} s, {d / (y - x):.2f} a frame, {gb:.2f} GB", flush=True)

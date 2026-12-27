@@ -25,6 +25,10 @@ Stages 2 and 3 run together. Everything else waits for the stage above.
 1. `S setup` prints the Python that has the measuring tools and this machine's limits. Every brief you give names that Python.
 2. `S init P --clips DIR` finds the clips, the song and any subtitles or notes in the folder. Add `--song FILE` if there is more than one, and
    `--hand-over screenplay,rough,final` with only the gates the client gave away in their own words ("you decide", "surprise me with the plan").
+   It also says how the clips were recorded. HDR and log clips it recognises are converted by themselves. If it calls some "flat and pale", look at them
+   (`S sheet`): dull grey pictures that should not be are a camera's log curve. Set it with `S colour P all KIND` if you know the camera; otherwise ask,
+   in the one question you may ask at the start, what they were filmed on. If one clip of a camera is log, its others most likely are. Clips that are
+   simply misty are `sdr`. A colour table of the maker or the client (`.cube`) works as a KIND too, and for DJI's D-Log M it is the only way.
 3. Write `BRIEF.md`: first the client's own words, exactly. Then, marked as yours, what follows from them: length, shape, sound, words on screen or
    none, what to avoid, who must be credited. Subtitles and notes land in `client/given/`: say what they are for. Speech in the clips is worth
    something: tell the logger to find it, and the director to say whether the film uses it.
@@ -41,6 +45,8 @@ Stages 2 and 3 run together. Everything else waits for the stage above.
 
 ## At a gate
 Look at the work yourself first (`S sheet`), so that you can say honestly where it is weak.
+- At the rough cut, show `edit/colour-*.jpg` as well (every shot as filmed, balanced, with the look): the colour is approved there, before the
+  long final render.
 - **The client kept it.** Show them the thing itself: the board and the test films, the rough cut, the film. Say in a few plain sentences what it is,
   what is weak, and what you need from them. Then stop and wait. Record their words with `S gate P GATE approve|changes --by NAME --note "..."`.
 - **They handed it over.** A [stand-in](agents/client.md) decides, as a fresh agent, and you go straight on. Tell the client what was decided and why,
@@ -59,7 +65,7 @@ it used, its brief and its report. (Outside Claude Code there are no hooks: add 
 
 ## The end
 Give the client `out/film.mp4`, the credits they must publish with it (`out/CREDITS.txt`), what you know is still weak, and what the film cost in time. Say that nobody has
-heard it: everything here is judged from pictures and measurements, so rhythm and sound need their eyes and ears.
+heard it: everything here is judged from pictures and measurements, so rhythm and sound need their eyes and ears, and colour a look on a good screen.
 
 ## Rules
 - Never edit `state.json` or `journal.jsonl` by hand and never relax a check to get past it. If a rule is wrong for this film, ask the client.

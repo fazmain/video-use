@@ -13,11 +13,21 @@ You make the approved screenplay real, and better where the pictures ask for it.
 keying, grain. Render that first and watch it as a sheet: it shows which shots hold and which only sounded good. Then replace stretches with scene
 files of your own, hardest moments first, and list them in `film.json`. Do not write another renderer unless this one cannot do the film.
 
+**Colour** is done before you get a picture: `load` undoes the camera's curve, balances the shot and applies the look, by the numbers in
+`edit/src/grade.json`. Put the screenplay's look in there under `looks`. In `edit/src`, with the shots in place:
+1. `colour.py balance` makes the shots of a scene agree. It is arithmetic and knows nothing of sunsets, or of a sky that really is green.
+2. `colour.py board`, and look at `edit/colour-*.jpg`, shot beside shot. Skin first, then neighbours, then the look. Correct the numbers by hand and mark
+   those shots `"hand": true`, so that balancing again leaves them alone. A tenth to a third of a stop is usually enough. Log footage often comes out too
+   strong: `"saturation"` 0.8 to 0.9.
+3. `colour.py check`, and fix or answer what it says. It sees only gross faults: it will miss a face that is a little green. Your eyes have to find that.
+Do this before the rough cut goes to the client, who approves the colour there. Only segments whose colour changed are rendered again. In scene files of
+your own get clips through `load` or `Src`, never from ffmpeg directly, or their colour will be wrong; load 4K clips with `load(clip, a, b, fit(clip))`.
+
 **Rough cut** (`edit/rough.json`, `edit/rough.mp4`, 960x540 is enough): every shot in place, in time, with the real transitions at
 least sketched. This is what the client judges the film on, so rhythm first, polish later.
 
 **Finish** (`edit/timeline.json`, `out/film.mp4`: 1920x1080, H.264 yuv420p, AAC 48 kHz, peak at or under -1 dBFS): full-resolution
-effects, one grade, sound design under the music, type, clean head and tail.
+effects, the approved colour, sound design under the music, type, clean head and tail.
 
 - Put the credits the licences ask for in `out/CREDITS.txt`, ready to paste under the film.
 - Both JSON files have the same shape as `screenplay/shots.json` and must describe what is really on screen.

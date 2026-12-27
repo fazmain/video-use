@@ -28,6 +28,12 @@ It needs ffmpeg and Python 3.10 or newer. The first film installs the other tool
 Everything lands in one project folder: the film in `out/film.mp4`, the plan in `screenplay/`, and the whole production, with every decision,
 check, cost and mistake, in `JOURNAL.md`.
 
+## Colour
+Log footage (Sony S-Log3, Panasonic V-Log, Fujifilm F-Log and F-Log2, Nikon N-Log, Canon Log 3, DJI D-Log, Apple Log) and HDR (HLG, PQ) are converted
+by the makers' published formulas. The shots of a scene are then balanced to each other, and one look, the director's or your own `.cube`, goes over the
+film. You see every shot before and after with the rough cut. Files often do not say that they are log, so tell it your camera. DJI's D-Log M has no
+published formula: put DJI's `.cube` in the folder. A film comes out in ordinary colour (SDR, Rec.709), not HDR.
+
 ## How it is kept honest
 - `studio.py` checks every stage: no footage used twice, cuts on the music, no dangerous flashing, no dark picture on the song's big moments.
 - An approval covers the exact files approved. Change them and it is void.
