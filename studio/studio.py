@@ -4,6 +4,8 @@
   studio.py init   PROJECT --clips DIR --song FILE --brief FILE
   studio.py status PROJECT
   studio.py check  PROJECT STAGE          stages: brief log music screenplay rough final review
+  studio.py twins  PROJECT                finds the same footage hiding in two clips; writes log/twins.json
+  studio.py sheet  FILM OUT.jpg [--from S --to S --count N]     frames of a film in order, to judge it by eye
   studio.py note   PROJECT KIND TEXT --who NAME [--data JSON] [--file PATH ...]
                                           kinds: start done decision problem fix lesson cost human
   studio.py journal PROJECT               writes JOURNAL.md, the whole production in order
@@ -14,6 +16,8 @@ A stage can only pass once everything before it has passed, and an approval is t
 approved: change the screenplay and its approval is void. Every check and gate writes itself into the journal.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from operator import mul
 from pathlib import Path
 
 STAGES = ["brief", "log", "music", "screenplay", "rough", "final", "review"]
@@ -23,6 +27,7 @@ GATES = {"screenplay": ["screenplay/SCREENPLAY.md", "screenplay/shots.json"],
          "final": ["out/film.mp4"]}
 BEFORE = {"rough": ["screenplay"], "final": ["screenplay", "rough"], "review": ["screenplay", "rough"]}
 KINDS = ["start", "done", "decision", "problem", "fix", "lesson", "cost", "human"]
+W, H = 32, 18  # size of the pictures used for comparing frames
 TAIL = 0.15  # seconds a film may differ from its timeline
 
 
@@ -86,6 +91,110 @@ def clips(root):
         name, dur, *_ = line.split("\t")
         out[name] = float(dur)
     return out
+
+
+def thumbs(path, fps, start=None, length=None):
+    """Tiny grey pictures of a video, one bytes object of W*H per frame."""
+    seek = (["-ss", str(start)] if start is not None else []) + (["-t", str(length)] if length is not None else [])
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "2", *seek, "-i", str(path), "-vf",
+                          f"fps={fps},scale={W}:{H},format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    return [raw[i:i + W * H] for i in range(0, len(raw) - W * H + 1, W * H)]
+
+
+def unit(frame):
+    """Brightness removed and scaled to length 1, so two frames compare by a dot product. None if nearly flat."""
+    m = sum(frame) / len(frame)
+    v = [x - m for x in frame]
+    e = sum(x * x for x in v) ** 0.5
+    return [x / e for x in v] if e / len(v) ** 0.5 > 7 else None
+
+
+def fingerprint(frame):
+    """64 bits: is each of 8x8 areas brighter than the one to its right?"""
+    cell = [[0.0] * 9 for _ in range(8)]
+    for y in range(8):
+        ys = range(y * H // 8, max((y + 1) * H // 8, y * H // 8 + 1))
+        for x in range(9):
+            xs = range(x * W // 9, (x + 1) * W // 9)
+            cell[y][x] = sum(frame[j * W + i] for j in ys for i in xs) / (len(ys) * len(xs))
+    bits = 0
+    for row in cell:
+        for a, b in zip(row, row[1:]):
+            bits = bits << 1 | (a > b)
+    return bits
+
+
+def find_twins(frames, fps):
+    """frames: {clip: [frame, ...]}. Returns [[clip, from, to, other clip, from, to], ...]."""
+    items, bands = [], {}
+    for clip, fs in sorted(frames.items()):
+        for i, f in enumerate(fs):
+            u = unit(f)
+            if u:
+                items.append((clip, i, u, fingerprint(f)))
+    hits = {}
+    for n, (clip, i, u, h) in enumerate(items):
+        near = set()
+        for b in range(8):  # alike frames share at least one of the eight bytes
+            near.update(bands.get((b, h >> 8 * b & 255), ()))
+        for k in near:
+            c2, j, u2, h2 = items[k]
+            if c2 != clip and (h ^ h2).bit_count() <= 12 and sum(map(mul, u, u2)) > 0.975:
+                hits.setdefault((c2, clip), {}).setdefault(i - j, set()).add(j)
+        for b in range(8):
+            bands.setdefault((b, h >> 8 * b & 255), []).append(n)
+    out = []
+    for (a, b), offsets in hits.items():
+        seen = set()
+        for off, js in sorted(offsets.items(), key=lambda kv: -len(kv[1])):
+            js = sorted(js - seen)
+            while js:
+                run_ = [js.pop(0)]
+                while js and js[0] - run_[-1] <= 2:
+                    run_.append(js.pop(0))
+                if len(run_) >= 1.5 * fps:
+                    seen.update(range(run_[0] - 2, run_[-1] + 3))
+                    out.append([a, run_[0] / fps, run_[-1] / fps, b, (run_[0] + off) / fps, (run_[-1] + off) / fps])
+    return sorted(out)
+
+
+def check_twins(shots, twins):
+    """The same second of the world shown twice under two clip names."""
+    used = {}
+    for s in shots:
+        for x in s.get("sources", []):
+            used.setdefault(x.get("clip"), []).append((float(x.get("in", 0)), float(x.get("out", 0)), s.get("id", "?")))
+    err = []
+    for a, a0, a1, b, b0, b1 in twins:
+        for i, o, sa in used.get(a, []):
+            for j, q, sb in used.get(b, []):
+                lo, hi = max(i, a0), min(o, a1)
+                if min(hi + b0 - a0, q) - max(lo + b0 - a0, j) > 0.1:
+                    err.append(f"repeat: {sa} ({a} {lo:.1f}-{hi:.1f}) and {sb} ({b}) are the same footage")
+    return err
+
+
+def flashes(frames, fps):
+    """Seconds holding more than three flashes: a tenth of full brightness, up and down, over a quarter of the picture."""
+    lum = [(v / 255) ** 2.2 for v in range(256)]
+    ext, way, events, recent = [lum[v] for v in frames[0]] if frames else [], [0] * W * H, [], []
+    for t, f in enumerate(frames):
+        up = down = 0
+        for i, v in enumerate(f):
+            x = lum[v]
+            d = x - ext[i]
+            if way[i] >= 0 and d <= -0.1 and x < 0.8:
+                way[i], ext[i], down = -1, x, down + 1
+            elif way[i] <= 0 and d >= 0.1 and ext[i] < 0.8:
+                way[i], ext[i], up = 1, x, up + 1
+            elif d * way[i] > 0 or not way[i] and abs(d) < 0.02:
+                ext[i] = x
+        recent = (recent + [(up, down)])[-3:]
+        for k in (0, 1):
+            if sum(r[k] for r in recent) >= W * H / 4:
+                events.append(t)
+                recent = [tuple(0 if j == k else r[j] for j in (0, 1)) for r in recent]
+    return sorted({int(a / fps) for a, b in zip(events, events[6:]) if b - a < fps})
 
 
 def check_shots(shots, clip_len, total, motifs=()):
@@ -167,6 +276,8 @@ def check_film(path, total, errors, notes, full):
         notes.append(f"black {float(a):.2f}-{float(b):.2f} s: is it intended?")
     for a in re.findall(r"freeze_start: ([\d.]+)", r):
         notes.append(f"picture frozen from {float(a):.2f} s: is it intended?")
+    for t in flashes(thumbs(path, 30), 30):
+        (errors if full else notes).append(f"flashing around {t} s: more than three flashes in a second can trigger seizures")
     loud = re.findall(r"I:\s+(-?[\d.]+) LUFS", r)
     peak = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r)
     if loud:
@@ -177,23 +288,15 @@ def check_film(path, total, errors, notes, full):
 
 def lookalikes(path, shots, motifs=()):
     """Shots far apart that look the same on screen, whatever the cut list says."""
-    n = 32 * 18
-    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "2", "-i", str(path), "-vf",
-                          "fps=10,scale=32:18,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
-    thumbs = []
+    frames, pics = thumbs(path, 10), []
     for s in shots:
-        k = int((float(s["t0"]) + float(s["t1"])) / 2 * 10) * n
-        f = raw[k:k + n]
-        if len(f) < n:
-            continue
-        m = sum(f) / n
-        v = [x - m for x in f]
-        e = sum(x * x for x in v) ** 0.5
-        if e / n ** 0.5 > 6:  # skip near-flat frames, where everything matches everything
-            thumbs.append((s, [x / e for x in v]))
+        k = int((float(s["t0"]) + float(s["t1"])) / 2 * 10)
+        v = unit(frames[k]) if k < len(frames) else None
+        if v:
+            pics.append((s, v))
     out = []
-    for i, (a, va) in enumerate(thumbs):
-        for b, vb in thumbs[i + 1:]:
+    for i, (a, va) in enumerate(pics):
+        for b, vb in pics[i + 1:]:
             ca, cb = ({x["clip"] for x in s.get("sources", [])} for s in (a, b))
             if float(b["t0"]) - float(a["t1"]) < 1 or (ca & cb and ca & cb <= set(motifs)):
                 continue
@@ -228,7 +331,10 @@ def check(root, stage):
                 moments += 1
             if not log.get("moments") and not log.get("unusable"):
                 errors.append(f"log/{c}.json: no moments, and no reason given in \"unusable\"")
-        notes.append(f"{len(clip_len)} clips, {moments} usable moments")
+        twins = load(root / "log" / "twins.json", errors)
+        if twins is None:
+            errors.append(f"look for the same footage hiding in two clips: studio.py twins {root}")
+        notes.append(f"{len(clip_len)} clips, {moments} usable moments, {len(twins or [])} stretches of footage found in two clips")
         return errors, notes
     music = load(root / "music" / "map.json", errors) or {}
     total = float(music.get("film_duration", 0))
@@ -256,7 +362,8 @@ def check(root, stage):
         cut = "rough.json" if stage == "rough" else "timeline.json"
         shots = (load(root / "edit" / cut, errors) or {}).get("shots", [])
     e, stats = check_shots(shots, clip_len, total, motifs)
-    errors += e
+    twins = root / "log" / "twins.json"
+    errors += e + (check_twins(shots, json.loads(twins.read_text())) if twins.is_file() else [])
     notes.append(f"cut list: {stats}; {on_music(shots, music):.0%} of cuts on the music; motifs: {motifs or 'none'}")
     if stage == "rough":
         check_film(root / "edit" / "rough.mp4", total, errors, notes, full=False)
@@ -302,6 +409,49 @@ def cmd_init(a):
     (root / "state.json").write_text(json.dumps({"gates": {}, "history": []}, indent=1))
     record(root, "start", "studio", f"project opened with {len(rows) - 1} clips")
     print(f"{len(rows) - 1} clips ready in {root}")
+
+
+def cmd_twins(a):
+    root = Path(a.project)
+    cache = root / "log" / ".thumbs"
+    cache.mkdir(exist_ok=True)
+    usable = {}
+    for c in clips(root):
+        log = root / "log" / f"{c}.json"
+        usable[c] = [(m["in"], m["out"]) for m in json.loads(log.read_text()).get("moments", [])] if log.is_file() else None
+
+    def frames(c):
+        f = cache / c
+        if not f.is_file():
+            data = b"".join(thumbs(root / "clips" / c, 2))
+            f.with_suffix(".part").write_bytes(data)
+            os.replace(f.with_suffix(".part"), f)
+        raw = f.read_bytes()
+        return c, [raw[i:i + W * H] for i in range(0, len(raw), W * H)]
+
+    with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
+        found = find_twins(dict(pool.map(frames, usable)), 2)
+    # titles and end cards repeat too, but nobody uses those
+    def used(c, t0, t1):
+        return usable[c] is None or any(min(t1, b) - max(t0, a) >= 1 for a, b in usable[c])
+    found = [t for t in found if used(*t[:3]) and used(*t[3:])]
+    (root / "log" / "twins.json").write_text(json.dumps(found, indent=1))
+    record(root, "check", "studio", f"twins: {len(found)} stretches of footage found in two clips")
+    for t in found:
+        print("{} {:.1f}-{:.1f} = {} {:.1f}-{:.1f}".format(*t))
+    print(f"{len(found)} found")
+
+
+def cmd_sheet(a):
+    d = duration(a.film)
+    if not d:
+        sys.exit(f"cannot read {a.film}")
+    t0, t1 = a.start or 0, min(a.end or d, d)
+    cols = 6
+    rows = -(-a.count // cols)
+    p = run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(t0), "-t", str(t1 - t0), "-i", a.film, "-vf",
+             f"fps={a.count / (t1 - t0)},scale=400:-2,tile={cols}x{rows}:padding=4", "-frames:v", "1", "-q:v", "3", a.out])
+    sys.exit(p.stderr) if p.returncode else print(f"{a.out}: {t0:.2f}-{t1:.2f} s, one frame every {(t1 - t0) / a.count:.2f} s, left to right")
 
 
 def cmd_check(a):
@@ -396,6 +546,9 @@ def main():
     p = sub.add_parser("status"); p.add_argument("project"); p.set_defaults(f=cmd_status)
     p = sub.add_parser("note"); p.add_argument("project"); p.add_argument("kind", choices=KINDS); p.add_argument("text"); p.set_defaults(f=cmd_note)
     p.add_argument("--who", required=True); p.add_argument("--data"); p.add_argument("--file", action="append", default=[]); p.add_argument("--at")
+    p = sub.add_parser("twins"); p.add_argument("project"); p.set_defaults(f=cmd_twins)
+    p = sub.add_parser("sheet"); p.add_argument("film"); p.add_argument("out"); p.set_defaults(f=cmd_sheet)
+    p.add_argument("--from", dest="start", type=float); p.add_argument("--to", dest="end", type=float); p.add_argument("--count", type=int, default=48)
     p = sub.add_parser("journal"); p.add_argument("project"); p.set_defaults(f=cmd_journal)
     p = sub.add_parser("sha"); p.add_argument("project"); p.set_defaults(f=lambda a: print(digest(Path(a.project), GATES["final"])))
     p = sub.add_parser("check"); p.add_argument("project"); p.add_argument("stage", choices=STAGES); p.set_defaults(f=cmd_check)

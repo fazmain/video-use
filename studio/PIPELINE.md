@@ -9,7 +9,7 @@ client's behalf.
 | # | Stage | Who | Delivers | Passes when |
 |---|---|---|---|---|
 | 1 | Brief | client | `BRIEF.md`, clips, song | `S check P brief` |
-| 2 | Logging | [logger](roles/logger.md), several at once | `log/CLIP.json` for every clip | `S check P log` |
+| 2 | Logging | [logger](roles/logger.md), several at once, then `S twins P` | `log/CLIP.json` for every clip, `log/twins.json` | `S check P log` |
 | 3 | Music | [music editor](roles/music.md) | `music/song.wav`, `music/map.json` | `S check P music` |
 | 4 | Screenplay | [director](roles/director.md) | `screenplay/SCREENPLAY.md`, `shots.json`, `board.jpg` | `S check P screenplay` |
 | | **Gate 1** | **client** | reads the screenplay | `S gate P screenplay approve --by NAME` |
@@ -20,6 +20,10 @@ client's behalf.
 | | **Gate 3** | **client** | watches the film | `S gate P final approve --by NAME` |
 
 Stages 2 and 3 can run together. Everything else waits for the stage above.
+
+**Who says yes.** The client, unless they hand a gate over in their own words ("you approve the rough cut"). Then a fresh agent with the
+[client's stand-in](roles/client.md) card decides it, and the journal says so. The final gate stays with the client unless they give that away too.
+Plan for at least one send-back at the screenplay gate: changes cost minutes there and hours later.
 
 ## The journal
 Everything that happens goes in `journal.jsonl`, as it happens. Checks and gates write themselves. You add the rest with

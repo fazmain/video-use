@@ -14,6 +14,10 @@ picture is the fact. Then write `screenplay/SCREENPLAY.md`:
 6. **Rhythm.** Where it holds, where it bursts, and why. Speed only reads against stillness.
 7. **Risks.** What might not work and the fallback.
 
+**Prove it.** Build a small, quick, moving test of every big idea and invented transition from the real clips, to the music, in
+`screenplay/tests/`, and look at its frames in order and at thumbnail size. What does not work there is changed or thrown out, and you say so.
+For the climax, compare three designs side by side. Keep the scripts in `tests/build/` for the editor.
+
 And `screenplay/shots.json`: `{"motifs": [], "shots": [{"id": "s01", "t0": 0, "t1": 6.2, "scene": 1, "sources": [{"clip": "A001.mp4",
 "in": 12.4, "out": 17.9}], "graphic": "", "speed": "1x", "transition_in": "cut", "why": ""}]}`. No gaps. A shot may have several sources
 (layers, or both sides of a transition). Speed changes are fine: `in`/`out` are source time.

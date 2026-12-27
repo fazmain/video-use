@@ -127,3 +127,33 @@ def test_journal_keeps_checks_gates_notes_and_evidence(project, tmp_path):
     for part in ("screenplay: ok", "screenplay: approve", "  - go", "logged 2 clips", "tokens 1,500", "report.md"):
         assert part in text
     assert len(list((project / "journal").iterdir())) == 1
+
+
+def scene(k):
+    """A moving picture whose frames all differ: a bright patch drifting over a slope."""
+    import math
+    return bytes(int(40 + 3 * x + 150 * math.exp(-((x - 4 - k * 1.3 % 24) ** 2 + (y - 3 - k * 0.7 % 12) ** 2) / 9)) for y in range(18) for x in range(32))
+
+
+def other(k):
+    return bytes((x * (k + 3) * 7 + y * 31 * (k % 5 + 1)) % 200 + 20 for y in range(18) for x in range(32))
+
+
+def test_same_footage_under_two_names_is_found_and_refused():
+    a, b = [scene(k) for k in range(12)], [other(k) for k in range(6)] + [scene(k) for k in range(12)]
+    twins = studio.find_twins({"a.mp4": a, "b.mp4": b, "c.mp4": [other(k + 9) for k in range(9)]}, 2)
+    assert [(t[0], t[3]) for t in twins] == [("a.mp4", "b.mp4")]
+    assert twins[0][4] - twins[0][1] == 3
+    shots = [shot(1, 0, 1, "a.mp4", 1, 3), shot(2, 1, 2, "b.mp4", 4.5, 6)]
+    assert "same footage" in studio.check_twins(shots, twins)[0]
+    shots[1]["sources"][0].update({"in": 7, "out": 8})  # the same take, but a later part of it
+    assert studio.check_twins(shots, twins) == []
+
+
+def test_flash_check():
+    def film(period, bright=220, area=576):
+        return [bytes([bright if t // period % 2 else 10] * area + [10] * (576 - area)) for t in range(60)]
+    assert studio.flashes(film(3), 30)            # five flashes a second
+    assert not studio.flashes(film(15), 30)       # one a second
+    assert not studio.flashes(film(3, 60), 30)    # too dim to matter
+    assert not studio.flashes(film(3, 220, 100), 30)  # too small to matter
