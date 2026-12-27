@@ -16,6 +16,8 @@ What the agents can take in directly:
 | Codex 0.180.0 with GPT-6.3 Astra | yes | yes, per its model list; not tried here | no video tool found |
 | Codex with other models | yes | no | no |
 
+HyperFrames' beat detector fails on music with a free tempo: on the Minute Waltz it returned "no steady beat". Give it bar times by hand there.
+
 So both see video as timestamped frames. Claude Code works from measured music data (`song.json`), not by listening.
 
 Dropped: VideoAgent (needs OpenRouter) and Crayotter (needs Alibaba DashScope, takes no music, non-commercial licence).
@@ -30,6 +32,9 @@ trial/setup.sh
 ```bash
 trial/prepare.sh
 ```
+
+No footage handy? `trial/everything-spins/fetch.sh` downloads a ready-made set (free clips, Chopin's Minute Waltz) with its own
+[brief](everything-spins/BRIEF.md) and [credits](everything-spins/CREDITS.md).
 
 - **HyperFrames:** in `~/trial/runs/hyperframes`, ask the agent to read `~/trial/src/hyperframes/skills/hyperframes/SKILL.md`
   and make the brief, cutting on `~/trial/runs/song.json`. The CLI is `~/trial/hf/node_modules/.bin/hyperframes`.
