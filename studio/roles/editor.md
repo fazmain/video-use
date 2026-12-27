@@ -11,6 +11,11 @@ effects, one grade, sound design under the music, type, clean head and tail.
 - You may move a cut, swap a shot or invent a better join; keep the scenes, the idea and the look. Record each departure in `edit/NOTES.md`.
 - Cut on the map's times. A transition's peak, not its start, lands on the beat.
 - Build transitions from the pictures: shapes, light, movement, what covers the lens. Prove each one by looking at every frame of it.
+- The song's biggest hits get the film's biggest changes. Look at every frame from half a second before each one to two seconds after; a hit
+  that lands on something dim, still or fading is a mistake. A `LOOK:` line from the check must be fixed or answered in the notes.
+- The climax must build: size, speed, colour or density has to grow through it. The same picture at the same size for ten seconds is a plateau.
+- Test the most enlarged shots at 1920x1080 before the rough goes to the client, while they can still be reframed.
+- You share the machine. Check free memory before starting renders side by side, stop only what you started, by process ID, and leave nothing running.
 - Look at your work the way a stranger would: a one-frame-a-second sheet of the whole film, and strips of the frames around every cut.
   Fix what you see, then look again. You cannot watch it play, so say so.
 - Low-resolution pictures must not look broken: smaller in frame, graded, or grained rather than stretched.

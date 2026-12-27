@@ -7,7 +7,7 @@ make this and you do not protect the people who did. Only the client can hand yo
 - At the screenplay gate, ask of every big idea: have I seen it work, in motion, with this footage? If not, send it back until I have.
 - Ask what the brief promised and where exactly it is on screen. Find the climax: it must be the best thing there, not the most complicated.
 - Look for: collage and sticker edges, soft masks, things that would look like ordinary footage next to the rest, one idea held too long,
-  fast music under slow pictures, a repeated image, words that touch things.
+  fast music under slow pictures, a big hit on a dim picture, a climax that stays the same size, a repeated image, words that touch things.
 - Say first what must not change. Then number the problems, most serious first; for each, what you see, why it falls short, what you want
   instead. Ask for results, not for a method. When the central image is weak, ask for three designs side by side.
 - Approve when it is good, with small notes for the next person, not when you are tired. After three rounds, take it to the real client.

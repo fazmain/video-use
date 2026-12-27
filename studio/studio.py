@@ -197,6 +197,26 @@ def flashes(frames, fps):
     return sorted({int(a / fps) for a, b in zip(events, events[6:]) if b - a < fps})
 
 
+def missed_moments(frames, fps, sections):
+    """Places where the song steps up to something loud (6 or more) and the picture sinks into the dark, or does nothing."""
+    light = [sum(f) / len(f) for f in frames]
+    move = [sum(abs(x - y) for x, y in zip(a, b)) / len(a) for a, b in zip(frames, frames[1:])]
+    usual, out = sorted(move)[len(move) // 2] if move else 0, []
+    for was, now in zip(sections, sections[1:]):
+        t = float(now["from"])
+        i = round(t * fps)
+        if not max(5, was.get("energy", 0)) < now.get("energy", 0) or not fps <= i <= len(move) - 2 * fps:
+            continue
+        before = sum(light[i - fps:i]) / fps
+        third = max(1, fps // 6)
+        low = min(sum(light[k:k + third]) / third for k in range(i, i + round(1.5 * fps)))
+        if before > 12 and low < before / 4:
+            out.append(f"the song steps up at {t:.1f} s ({now.get('name', '?')}), but the picture sinks into the dark just after")
+        elif max(move[max(0, i - 3):i + 4]) < 2 * usual:
+            out.append(f"the song steps up at {t:.1f} s ({now.get('name', '?')}), but nothing much changes in the picture")
+    return out
+
+
 def check_shots(shots, clip_len, total, motifs=()):
     """The rules every cut list must obey. Returns (errors, stats)."""
     err, pieces, blocks = [], {}, {}
@@ -256,7 +276,7 @@ def on_music(shots, music):
     return sum(min(abs(c - m) for m in marks) <= 0.05 for c in cuts) / len(cuts)
 
 
-def check_film(path, total, errors, notes, full):
+def check_film(path, total, errors, notes, full, sections=()):
     info = probe(path)
     if not info:
         errors.append(f"missing or unreadable {path}")
@@ -276,7 +296,9 @@ def check_film(path, total, errors, notes, full):
         notes.append(f"black {float(a):.2f}-{float(b):.2f} s: is it intended?")
     for a in re.findall(r"freeze_start: ([\d.]+)", r):
         notes.append(f"picture frozen from {float(a):.2f} s: is it intended?")
-    for t in flashes(thumbs(path, 30), 30):
+    frames = thumbs(path, 30)
+    notes += [f"LOOK: {m}" for m in missed_moments(frames, 30, sections)]
+    for t in flashes(frames, 30):
         (errors if full else notes).append(f"flashing around {t} s: more than three flashes in a second can trigger seizures")
     loud = re.findall(r"I:\s+(-?[\d.]+) LUFS", r)
     peak = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r)
@@ -366,10 +388,10 @@ def check(root, stage):
     errors += e + (check_twins(shots, json.loads(twins.read_text())) if twins.is_file() else [])
     notes.append(f"cut list: {stats}; {on_music(shots, music):.0%} of cuts on the music; motifs: {motifs or 'none'}")
     if stage == "rough":
-        check_film(root / "edit" / "rough.mp4", total, errors, notes, full=False)
+        check_film(root / "edit" / "rough.mp4", total, errors, notes, full=False, sections=music.get("sections", []))
     if stage in ("final", "review"):
         film = root / "out" / "film.mp4"
-        check_film(film, total, errors, notes, full=True)
+        check_film(film, total, errors, notes, full=True, sections=music.get("sections", []))
         if film.is_file():
             notes += lookalikes(film, shots, motifs)
     if stage == "review":

@@ -157,3 +157,13 @@ def test_flash_check():
     assert not studio.flashes(film(15), 30)       # one a second
     assert not studio.flashes(film(3, 60), 30)    # too dim to matter
     assert not studio.flashes(film(3, 220, 100), 30)  # too small to matter
+
+
+def test_picture_must_answer_the_song():
+    song = [{"from": 0, "energy": 3}, {"from": 2, "energy": 9, "name": "drop"}, {"from": 5, "energy": 2}]
+
+    def film(*parts):
+        return [bytes([v + t % 2] * 576) for v, n in parts for t in range(n)]
+    assert "dark" in studio.missed_moments(film((60, 70), (5, 20), (90, 90)), 30, song)[0]
+    assert "nothing" in studio.missed_moments(film((60, 180)), 30, song)[0]
+    assert not studio.missed_moments(film((60, 60), (160, 120)), 30, song)
