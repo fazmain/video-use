@@ -368,7 +368,8 @@ def lookalikes(path, shots, motifs=()):
     return out
 
 
-def check(root, stage):
+def check(root, stage, measure=True):
+    """Errors and notes for a stage. Without `measure` the film itself is not played through, which takes minutes."""
     errors, notes = [], []
     for g in BEFORE.get(stage, []):
         if not approved(root, g):
@@ -430,11 +431,17 @@ def check(root, stage):
     errors += e + (check_twins(shots, json.loads(twins.read_text())) if twins.is_file() else [])
     notes.append(f"cut list: {stats}; {on_music(shots, music):.0%} of cuts on the music; motifs: {motifs or 'none'}")
     if stage == "rough":
-        check_film(root / "edit" / "rough.mp4", total, errors, notes, full=False, sections=music.get("sections", []))
+        film = root / "edit" / "rough.mp4"
+        if not film.is_file():
+            errors.append("missing edit/rough.mp4")
+        elif measure:
+            check_film(film, total, errors, notes, full=False, sections=music.get("sections", []))
     if stage in ("final", "review"):
         film = root / "out" / "film.mp4"
-        check_film(film, total, errors, notes, full=True, sections=music.get("sections", []))
-        if film.is_file():
+        if not film.is_file():
+            errors.append("missing out/film.mp4")
+        elif measure:
+            check_film(film, total, errors, notes, full=True, sections=music.get("sections", []))
             notes += lookalikes(film, shots, motifs)
         if not (root / "out" / "CREDITS.txt").is_file():
             notes.append("no out/CREDITS.txt: must anyone be credited, for the music or the pictures?")
@@ -673,13 +680,14 @@ def cmd_kit(a):
 def cmd_status(a):
     root = Path(a.project)
     for s in STAGES:
-        errors, _ = check(root, s)
+        errors, _ = check(root, s, measure=False)
         gate = ""
         if s in GATES:
             g = state(root)["gates"].get(s)
             gate = "  gate: " + ("approved by " + g["by"] if approved(root, s) else "changes asked" if g and g["decision"] == "changes"
                                  else "approval void, files changed" if g else "waiting for the client")
         print(f"{'ok ' if not errors else '...'} {s:<11}{gate}{'  ' + errors[0] if errors else ''}")
+    print("The films were not measured here; `check` does that.")
 
 
 def main():

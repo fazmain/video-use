@@ -1,0 +1,82 @@
+{
+ "film_sha": "c33c877456d2fa9a26e00fe4286d73cf637256f4e50f2838836008b324c5e7c1",
+ "verdict": "pass",
+ "must_fix": [],
+ "should_fix": [
+  {
+   "t": 90.03,
+   "what": "Cut-out flicker on the magenta squid. The dim upper arm, about 230 px wide on pure black, is there at 90.00, gone 90.03-90.10, back for two frames, then blinks out twice more before 90.30 and vanishes for good at 90.47. Confirmed on full-size frames 2700/2701 and 2713/2714; the source clip A121 shows the arm all the way through. This is the closest thing to a must_fix. I kept it out because it is dim, beside brighter arms, and falls between two jolts of the camera, so I do not think an ordinary viewer will name it. I cannot watch it at speed: someone should, and if it blinks it becomes a must_fix.",
+   "fix": "Hold the arm in the matte on every frame from 89.9 to 90.65, or take it out for the whole step."
+  },
+  {
+   "t": 33.4,
+   "what": "The glass squid's shoulders are visibly trimmed by its cut-out from about 33.0 to 34.35. The right shoulder ends in a flat top and a sharp corner, and a straight horizontal tone step crosses the left one. The source (A099 at 27.0) has round, closed shoulders. Confirmed on the full-size frame at 33.7. The eyes hold the attention and few will know the animal's true shape, but this is the largest still view of the hero of the sequence.",
+   "fix": "Redraw the matte round the mantle for these 40 frames, or frame a little higher so the shoulders stay out until the dive."
+  },
+  {
+   "t": 97.22,
+   "what": "WEAK MOMENT 1. The hook does not clearly read as a hook. It is a small, soft, bent white shape, more like a bone or a crab leg, and its upper end dissolves in a smear. It is held 2.8 s in four near-identical steps, almost without inner movement, straight after the best strikes. The film's one plain clue to its idea is likely to be missed.",
+   "fix": "Start at the size now reached on the second or third kick and let a line or shank run up out of frame so it says 'fishing'; or shorten it to two steps."
+  },
+  {
+   "t": 74.2,
+   "what": "WEAK MOMENT 2. In the 17.5 s take of the pale fish, the eye leaves the top of the frame from about 74.2 to 76.2, so for two seconds we look at a chin and a belly at the very point where the shot should be staring at us. The source is framed the same way, so it cannot be reframed.",
+   "fix": "If anything, enter the take later or cover the gap with a slow push toward the mouth. Leaving it is defensible: the return of the face at 77-80 pays it back."
+  },
+  {
+   "t": 58.41,
+   "what": "WEAK MOMENT 3. The blue comb-jelly shot is a plain 6 s hold: centred, nearly still, joined by two straight cuts, between the robot and the great fish. Beautiful, but it is the one place where the fall stops and the film looks like fine nature footage.",
+   "fix": "Trim it by about two seconds in favour of its neighbours, or let it drift down through the frame so the descent continues."
+  },
+  {
+   "t": 7.2,
+   "what": "As the ice parts, its edges look like two cut sheets sliding over a second picture: a regular scalloped edge with a dark line and a soft shadow, clearest at 7.2-7.6 on the right. It passes in under a second.",
+   "fix": "Roughen the edges and drop the shadow, or open a little faster."
+  },
+  {
+   "t": 36.9,
+   "what": "The web of the first round animal opens by stretching, and between 36.8 and 37.5 the stretched skin shows smooth, digital-looking contour lines and long tooth shapes. The later openings (gold, blue, red, violet) are much more natural.",
+   "fix": "Open it faster over these 20 frames or add blur to the stretched rim."
+  },
+  {
+   "t": 90.66,
+   "what": "The gold fish is a rough enlargement: blocky edges, and a faint blue haze with straight sides around it. Seen on still frames; the shot lasts 0.56 s and is all movement.",
+   "fix": "Take the haze to black."
+  },
+  {
+   "t": 95.9,
+   "what": "The red cape never becomes the whole frame, as the approved screenplay promised; black stays visible left and right to the last frame at 97.0, so the swallowing is weaker than it could be.",
+   "fix": "One larger step on the kick at 96.66."
+  },
+  {
+   "t": 142.5,
+   "what": "The sound is already below about -45 dBFS from 142.5 and around -52 dBFS when the word appears near 145. On a phone or laptop the last five seconds will be silent. It is the song's real ending and it suits the picture, but it should be a decision.",
+   "fix": "Listen on a small speaker; if it dies too early, ease the fade by a few dB."
+  }
+ ],
+ "best": [
+  {
+   "t": 13.2,
+   "what": "The endless animal, 13-34 s: one body made of nine, with a camera that lands on the kicks. The step back at 24.0 that shows the whole length is the image nobody has seen."
+  },
+  {
+   "t": 34.4,
+   "what": "The dive into the squid's pupil and the chain of round animals opening one inside another."
+  },
+  {
+   "t": 82.0,
+   "what": "The robot becomes a glint in a living eye. The idea of the film turns in one move, without a word."
+  },
+  {
+   "t": 112.4,
+   "what": "The stare and the eye, 112-136 s: one fixed pupil while animals, then matter, then the ring of bodies change round it. Fast, readable and original."
+  },
+  {
+   "t": 136.4,
+   "what": "The ending: the thread in the black, the brow and blue eye that carry it, then only the thread and the word LURE."
+  }
+ ],
+ "answers_brief": "Yes, and it is more than competent. It has a fall that hardly stops, joins made from the animals' own shapes, a sequence I have not seen before (two: the endless animal and the eye of bodies), a real reversal of who is watching whom, and a last image that explains the first. All but five of the 47 listed picture changes land within about 30 ms of a measured attack in the sound; the other five are the opening ice and the quiet section, where there is little to hit. The song keeps its real opening, emptying-out, return and ending. Length 148 s, 1920x1080, 30 fps. I found no logo, caption or burnt-in title, and no returning shot except the lure thread, which is the point. The only word is LURE: spelt right, easy to read, no claim of fact. It is weakest where it explains itself (the hook) and where it stops falling (58-64 s).",
+ "how_checked": "Two frames a second over the whole film; denser sheets (every frame to every fourth frame) of 12.4-14, 34.0-34.8, 81-82.6, 88.3-100, 118.4-125.6, 130.1-137; larger or full-size frames of suspect moments, three compared with the source clips; black, freeze, loudness, attack-timing, brightness-jump and music-splice measurements.",
+ "could_not_judge": "I cannot hear the film or watch it move. Not judged: whether the six joins in the song (about 14-19, 32-37, 56-61, 92-97, 104-109 and 116-121 s) can be heard, the quality of the ice groan and any designed sound, whether the camera moves in the endless animal feel thrilling or tiring, and whether the squid arm at 90 s blinks at speed. My brightness check is a rough count, not a certified flash test: it found one busy spot, 88.4-88.7, with about three rises and two falls over a quarter of the frame. Run a proper flash test before publishing."
+}

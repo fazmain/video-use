@@ -1,0 +1,82 @@
+{
+ "film_sha": "06ac22deed47a81aaa01753db577a12bd36cb3e56b7a1a172540d207f72ce50e",
+ "verdict": "changes",
+ "must_fix": [
+  {
+   "t": 103.3,
+   "end": 104.9,
+   "what": "Long-armed squid: the upper edge of the source clip slides down into the picture. The thick pale arms stop in a dead straight horizontal cut in mid-black, below the top of the frame: about 32-36 px down by 104.67 (x 900-1165) and still there on the last frame, 104.87. Bright arms on pure black with nothing else to look at, so the sawn-off ends are plain to see.",
+   "fix": "Keep the source edge outside the frame for the whole shot: enlarge by about 7% round the centre, or move the picture up about 40 px (the bottom is empty black), eased in from about 103.0 so there is no jump. Then check the top 60 rows of every frame from 100.0 to 104.9."
+  }
+ ],
+ "should_fix": [
+  {
+   "t": 102.3,
+   "end": 104.9,
+   "what": "WEAK MOMENT 1. The squid's head and body are gone after about 102.3; 2.6 s of tangled arms drift with nobody attached, just as the storm should be growing.",
+   "fix": "With the edge fix, start the clip a little earlier or slow the arrival so the body stays longer, or push in slowly on the knot so the arms fill the frame."
+  },
+  {
+   "t": 88.5,
+   "end": 90.6,
+   "what": "WEAK MOMENT 2. The biggest hit of the song lands on the poorest picture: a soft, over-sharpened cut-out squid with flat clipped pink-grey arms. From 88.6 to 89.1 its tail also ends in a blunt straight cut (about x 1560, y 1040).",
+   "fix": "Fade the last 80 px of the tail into black or frame it out at lower right; use less sharpening, darken the clipped arms, keep it smaller or shorter, and give the time to the fish or the eel."
+  },
+  {
+   "t": 74.3,
+   "end": 76.4,
+   "what": "WEAK MOMENT 3. In the shot about being looked at, the eyes leave the top of frame for 2 s and only chin and belly remain. The source has the same framing, so it cannot be reframed.",
+   "fix": "Run source seconds 14.5-16.3 about 1.5x faster and give the time to the face-on look (source 18.5-20.5), keeping the same start and end."
+  },
+  {
+   "t": 106.4,
+   "end": 110.9,
+   "what": "Squid shoal: the turned clip shows a slanted black strip, about 10-30 px, at the upper left and lower right borders.",
+   "fix": "Enlarge about 3-4%."
+  },
+  {
+   "t": 85.5,
+   "end": 88.4,
+   "what": "Small yellow-green and pink discoloured patch at the top left of the grey fish head (x 0-130, y 80-160).",
+   "fix": "Desaturate and slightly darken that corner."
+  },
+  {
+   "t": 97.2,
+   "end": 100.0,
+   "what": "The hook reads as an unclear white V at first and is soft at its last, largest step.",
+   "fix": "Hold the last step a little smaller; let a trace more of the shank show so it is read as a hook."
+  },
+  {
+   "t": 29.57,
+   "end": 29.97,
+   "what": "The glass squid's body ends in an abrupt cut end as the chain turns.",
+   "fix": "Feather the end into black or frame it out."
+  },
+  {
+   "t": 40.0,
+   "end": 44.5,
+   "what": "Blue jelly's tentacles stop along an invisible vertical line at left (x about 390, 40-41 s); red jelly's lower right tentacles stop along a diagonal (43.5-44.5).",
+   "fix": "Wider feather on those two source edges."
+  },
+  {
+   "t": 112.4,
+   "end": 117.6,
+   "what": "First eye is visibly soft; the pupils at 113.9-114.6 and 116.9-117.6 are flat, perfect discs and look painted.",
+   "fix": "Slightly uneven pupil edge plus the film's grain and a faint catch light."
+  },
+  {
+   "t": 142.0,
+   "end": 147.4,
+   "what": "The tip of the thread, the lure itself, leaves the top of the frame before the title LURE appears.",
+   "fix": "Lower the final framing about 40 px if the fish still sits well."
+  }
+ ],
+ "best": [
+  "82.0-88.4: the robot's pool of light turns out to be a glint in a huge eye. Clear without a word; the turn of the film.",
+  "112.4-136: nine eyes on one fixed pupil, irises made of coral and flesh, then the ring of whole animals. Clean at full size, on the music, and not seen before.",
+  "34.4-52: falling through one animal's mouth into the next.",
+  "136.4-147.6: one thin thread on black becomes the fish holding it. The ending lands and answers the first cable."
+ ],
+ "answers_brief": "Yes, not merely competent. The fall is clear, something does look back, the film goes from seduction to dread to frenzy to silence, and it ends on one image to remember. Cuts from 88.4 to 136 lie within about one frame of the measured beat grid. No logos, captions or burnt-in titles seen; no shot returns except the planned thread; the only word is the title. No area over 8% of the picture passed three flashes a second in a rough test (not a certified one). It fails today on one visible source edge only.",
+ "not_judged": "Not heard and not played: balance of the added ice sounds with the music, how the music joins sound, how the rhythm and slow motion feel in real time."
+}

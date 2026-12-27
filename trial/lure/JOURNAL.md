@@ -1,0 +1,383 @@
+# Production journal
+
+Totals: tokens 3,156,237, tool_calls 854, seconds 32,074, tools 645
+
+## 2026-12-27 (UTC)
+
+- **10:11 human** (user) The user set the task: surprise me again, find clips and music, give a general direction, use a multi-step pipeline where a screenplay is checked before the film is made.
+  - logged afterwards; time approximate
+- **10:12 decision** (producer) Dropped Apollo 11 crowds: almost everything online is a finished documentary, not raw footage.
+  - logged afterwards; time approximate
+- **10:13 decision** (producer) Dropped Operation Christmas Drop: great story, but the site requires an account to download and we do not work around sign-ups.
+  - logged afterwards; time approximate
+- **10:16 human** (user) The user raised the bar mid-search: really crazy, premium, editorial, smooth impossible transitions, jump cuts on the music, a grand theme.
+  - logged afterwards; time approximate
+- **10:16 decision** (producer) Footage: NOAA Ocean Exploration deep-sea dives. Raw, public domain, direct downloads, black backgrounds that suit invented transitions. 129 clips, 131 minutes.
+  - logged afterwards; time approximate
+- **10:19 decision** (producer) Music: Nightfall by Scott Buckley, CC BY 4.0. Chosen from 8 measured tracks for its shape: pulse, 40 s emptying, hard return.
+  - logged afterwards; time approximate
+- **10:20 problem** (producer) Descriptive file names, and links pointing at them, would have told the agents what is in each clip.
+  - logged afterwards; time approximate
+- **10:20 fix** (producer) Shuffled the clips, renamed the real files A001-A129, kept the key in a private folder.
+- **10:21 start** (logger-4) logger-4 started
+- **10:21 start** (logger-2) logger-2 started
+- **10:21 start** (music) music started
+- **10:21 start** (logger-3) logger-3 started
+- **10:21 start** (logger-1) logger-1 started
+- **10:28 done** (music) Song cut from 263 s to 148 s in seven pieces, six clean joins, full map of beats and hits
+  - tokens 190,608, tool_calls 30, seconds 449
+  - kept: journal/1227-105318-music.md
+- **10:28 problem** (music) The producer passed on a wrong tempo, 107.7 BPM, from one quick tool. The music editor measured 80 and proved it five ways.
+- **10:32 done** (logger-3) 32 clips, 122 moments
+  - tokens 335,809, tool_calls 101, seconds 663
+  - kept: journal/1227-105318-logger-3.md
+- **10:37 done** (logger-1) 33 clips, 163 moments
+  - tokens 366,397, tool_calls 91, seconds 965
+  - kept: journal/1227-105318-logger-1.md
+- **10:40 done** (logger-2) 32 clips, 129 moments
+  - tokens 181,026, tool_calls 152, seconds 1,164
+  - kept: journal/1227-105318-logger-2.md
+- **10:40 done** (logger-4) 32 clips, 145 moments
+  - tokens 341,660, tool_calls 82, seconds 1,176
+  - kept: journal/1227-105319-logger-4.md
+- **10:40 lesson** (producer) Never hand the crew a tempo from a single beat tracker. The role card already asks for more than one method: keep it, and tell agents to distrust first-pass numbers.
+  - logged afterwards; time approximate
+- **10:40 lesson** (producer) The best thing in the music notes was the trap: every second bar line is empty because the kick lands early. Ask every music editor where the obvious cut points are wrong.
+  - logged afterwards; time approximate
+- **10:43 problem** (producer) Six pairs of clips share footage under different names, which the no-repeat check cannot see.
+  - logged afterwards; time approximate
+- **10:44 fix** (producer) Matched thumbnails of all clips at 2 frames a second, wrote log/SAME-FOOTAGE.md for the director.
+- **10:44 lesson** (producer) Build the duplicate-footage scan into the tool, right after logging, so no person has to think of it.
+  - logged afterwards; time approximate
+- **10:45 start** (director) director started: screenplay, shot list, board, with every transition tested first
+  - logged afterwards; time approximate
+- **10:53 human** (user) The user asked for everything to be logged. The end goal is the harness itself: start to finished video with minimal intervention.
+- **10:53 lesson** (producer) This journal began 40 minutes into the production, so early entries were rebuilt from file times. Logging must start with the project, and agent runs should be logged by the tool, not from memory.
+- **11:07 check** (studio) screenplay: not ready
+  - FAIL: missing screenplay/SCREENPLAY.md
+  - cut list: {'shots': 56, 'clips': 81, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 85% of cuts on the music; motifs: ['A098.mp4']
+- **11:08 check** (studio) screenplay: ok
+  - cut list: {'shots': 56, 'clips': 81, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 85% of cuts on the music; motifs: ['A098.mp4']
+- **11:09 check** (studio) screenplay: ok
+  - cut list: {'shots': 56, 'clips': 81, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 85% of cuts on the music; motifs: ['A098.mp4']
+- **11:09 check** (studio) screenplay: ok
+  - cut list: {'shots': 56, 'clips': 81, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 85% of cuts on the music; motifs: ['A098.mp4']
+- **11:10 done** (director) Screenplay LURE, first draft: 56 shots, 81 clips, 16 test strips
+  - tokens 290,635, tool_calls 125, seconds 1,481
+  - kept: journal/1227-111013-SCREENPLAY.md
+  - kept: journal/1227-111013-board.jpg
+- **11:10 gate** (Claude, standing in for the client) screenplay: changes
+  - Idea, title and ending loved. Climax wheel reads as a collage, endless animal shot too timidly, vignettes look cheap, strikes ungraded. See client/notes-1.md
+- **11:10 decision** (client) Sent the screenplay back. The studio check passed it, but only looking at the test strips showed that the climax was weak: the write-up sounded better than the pictures.
+  - kept: journal/1227-111013-notes-1.md
+- **11:10 lesson** (producer) The client must judge test pictures, not prose. Put a contact sheet of every test film in front of the client as part of the screenplay gate.
+- **11:40 check** (studio) screenplay: ok
+  - cut list: {'shots': 47, 'clips': 85, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+- **11:41 check** (studio) screenplay: ok
+  - cut list: {'shots': 47, 'clips': 85, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+- **11:41 check** (studio) screenplay: ok
+  - cut list: {'shots': 47, 'clips': 85, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+- **11:41 check** (studio) screenplay: ok
+  - cut list: {'shots': 47, 'clips': 85, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+- **11:41 check** (studio) screenplay: ok
+  - cut list: {'shots': 47, 'clips': 85, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+- **11:42 done** (director) Screenplay LURE, second draft: 47 shots, 85 clips, two test films with music
+  - tokens 303,318, tool_calls 78, seconds 1,895
+  - kept: journal/1227-114218-SCREENPLAY.md
+  - kept: journal/1227-114218-board.jpg
+  - kept: journal/1227-114218-01_three_eyes.jpg
+- **11:42 gate** (Claude, standing in for the client) screenplay: approve
+  - All seven notes answered and proven in motion. Editor notes in client/notes-2.md
+- **11:42 lesson** (client) One tough round of notes, tied to test pictures, turned a collage into the best image of the film. Budget for at least one send-back at the screenplay gate.
+  - kept: journal/1227-114218-notes-2.md
+- **11:42 start** (editor) editor started: rough cut of the whole film
+- **11:43 check** (studio) twins: 2 stretches of footage found in two clips
+- **11:43 check** (studio) screenplay: ok
+  - cut list: {'shots': 47, 'clips': 85, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+- **11:44 check** (studio) twins: 3 stretches of footage found in two clips
+- **11:44 problem** (producer) The producer's first duplicate scan named six pairs. Three were false: similar compositions that match equally well at any time offset.
+- **11:44 fix** (producer) Built the scan into the tool as 'twins': finds the three real pairs in 19 s, and every cut list is now checked against it. Also added: contact sheets, a flash-safety check, and a role card for the client's stand-in.
+- **12:27 check** (studio) rough: not ready
+  - FAIL: repeat: A040.mp4 comes back in 2 separate places; allowed only for an approved motif
+  - cut list: {'shots': 47, 'clips': 80, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 89.77-89.90 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.20-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.47 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **12:41 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 81, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 89.57-89.90 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **12:49 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 81, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 89.57-89.90 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **12:52 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 80, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 89.57-89.90 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **13:21 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 80, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 89.57-89.90 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **13:22 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 80, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 89.57-89.90 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **13:22 done** (editor) Rough cut finished: 148 s, every scene and transition present; a full 1080p render was also timed (1909 s)
+  - tokens 181,089, tool_calls 195, seconds 5,967
+  - kept: journal/1227-132240-NOTES.md
+  - kept: journal/1227-132240-rough.json
+  - kept: journal/1227-132240-sheet.jpg
+- **13:22 problem** (editor) Memory ran out at 12:20 UTC during rendering; the kernel killed three idle test processes left over from the director. No files lost. Renders must cap how many segments run side by side, and roles must close what they start.
+- **13:23 gate** (Claude, standing in for the client) rough: changes
+  - Strong. The drop at 1:28 falls to near black on the music's biggest hit; also a loose join, similar irises, an eye that must grow, teal wedges in the ring. See client/notes-3.md
+- **13:23 lesson** (client) The automatic check listed the near-black at 89.6 s only as a question, beside six harmless ones. A dark or still picture on a named musical hit should be its own warning: compare picture energy with the song's marked moments.
+- **13:24 start** (editor) Rough cut round 2: ten client notes, changed segments only, at 540 and 1080
+  - kept: journal/1227-132424-notes-3.md
+- **13:26 fix** (producer) New automatic check: warns when the song steps up and the picture goes dark or does nothing. On the first rough cut it flags exactly the drop and nothing else.
+- **13:31 decision** (producer) The harness is now an installable plugin (/studio:film). A live test on two tiny clips ran stages 1 to 3 with one command and logged both agents by itself. It has not made a whole film yet.
+- **13:44 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 89.57-89.90 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - LOOK: the song steps up at 88.4 s (drop), but the picture sinks into the dark just after
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **13:51 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - flashing around 88 s: more than three flashes in a second can trigger seizures
+  - flashing around 89 s: more than three flashes in a second can trigger seizures
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **14:08 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **14:14 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **14:16 done** (editor) Rough cut round 2: all ten notes addressed; new drop, 18 growing irises, mended join
+  - kept: journal/1227-141637-NOTES.md
+- **14:17 check** (studio) rough: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.57 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **14:18 gate** (Claude, standing in for the client) rough: approve
+  - The drop and the growing eye now carry the film. Small notes for the finish in client/notes-4.md
+- **14:18 start** (editor) Finish at 1920x1080 with six small notes
+  - kept: journal/1227-141804-notes-4.md
+- **15:03 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 146.07 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **15:25 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 146.07 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **15:27 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 146.07 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **15:29 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.30-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 146.07 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **15:30 done** (editor) Editor finished round 2 (figures added late; tokens are the agent's running total since round 1)
+  - tokens_running_total 250,921, tools 114, seconds 3,125
+- **15:30 done** (editor) Editor finished the 1080p film: squid uses the textured whole animal from 88.5, eel closer, gold streak drawn from the clip's own blocks, last shot cleaned. Also found and fixed at full size: stepped motion blur in the fall, blocky water round the comb jelly, a held picture at 73.23. Weak by its own account: burst arms painted for three pictures, soft sources, the hook reads as a shape
+  - tokens_running_total 294,493, tools 101, seconds 4,164
+  - kept: journal/1227-153046-timeline.json
+  - kept: journal/1227-153046-NOTES.md
+- **15:30 start** (producer) Fresh reviewer, round 1. Not told the editor's notes or the client's notes
+- **15:30 done** (studio.py) check final: ok, no LOOK lines; blacks and still pictures are the planned ones; -15.1 LUFS, peak -1.3 dBFS
+- **15:37 lesson** (producer) The editor wrote about 1,000 lines, some 250 of them machinery any film needs (segments, memory limit, clip loading, slow motion, keying, grain). It now ships with the plugin as 'studio.py kit', which also plays the approved screenplay as plain cuts before the editor has written a line: this film took 2 min 46 s at 960x540 with two segments side by side
+- **15:38 done** (reviewer) Review 1: changes. Three must-fixes: gold strike falls to pieces (90.8), ribbon lets go of the tail (25.6), painted logos on the robot's lid (52.5). Ten smaller notes. Best moment named: robot's light becomes a glint in a pupil
+  - tokens 133,253, tools 85, seconds 457
+  - kept: journal/1227-153847-review-1.json
+- **15:38 decision** (client) All three must-fixes accepted after looking at the frames, five of ten smaller notes accepted, the rest declined. Logos on the lid are real paint but the brief says none, so they go
+  - kept: journal/1227-153847-notes-5.md
+- **15:38 lesson** (producer) Both stand-in client and editor looked at the strike and the ribbon join and passed them; a fresh reviewer found them in 8 minutes. Keep the reviewer fresh and look at every picture of a fast moment at full size, not on a sheet
+- **15:38 start** (editor) Editor: fixes after review 1
+- **16:43 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.57-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.53 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **16:48 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.57-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.53 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **16:48 done** (editor) Editor: all eight notes after review 1 handled; two more loose joins found and fixed; 3465 of 4440 pictures unchanged
+  - tokens_total 339,157, tools 103, seconds 4,067
+  - kept: journal/1227-164856-timeline.json
+- **16:48 decision** (Claude, standing in for the client) Looked at every picture of the strike and the ribbon join, and samples of the other changed stretches: accepted for a second, fresh review. Song credit goes in out/CREDITS.txt beside the film, not on the picture
+  - kept: journal/1227-164856-CREDITS.txt
+- **16:49 start** (reviewer) Second review, by a new reviewer who has not seen the first
+- **16:50 fix** (producer) Harness 0.2.1: 'sheet --every' shows each frame of a fast moment large; client, editor and reviewer cards ask for it; final check mentions missing credits
+- **16:55 done** (reviewer) Review 2: changes. One must-fix (103.3-104.9 the source clip's top edge enters the frame), seven smaller. All eight earlier fixes stood
+  - tokens 169,653, tools 100, seconds 390
+  - kept: journal/1227-165555-review-2.json
+- **16:55 decision** (Claude, standing in for the client) Accepted the must-fix and five edge faults; declined the grey fish retiming (the long take is the point), the hook, the pupils and the title framing as matters of taste
+  - kept: journal/1227-165555-notes-6.md
+- **16:55 lesson** (producer) A moved or enlarged clip can bring its own edge into the frame on black, where nobody notices it on a sheet. This can be measured: the kit should warn when a view reaches past the source, or a check should look for bright things ending on a straight line
+- **16:55 start** (editor) Editor: fixes after review 2
+- **17:03 fix** (producer) Harness 0.2.2: rough and final checks measure bright things ending on a straight line inside the frame. Finds the reviewer's fault in LURE (already there in the rough cut) and one nobody saw in film 1 at 21.9 s; no false alarms on three films
+- **18:24 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.57-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.53 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **18:28 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.57-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.53 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **18:31 check** (studio) final: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.57-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.53 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **18:31 done** (editor) Editor: six fixes after review 2 done; long-armed squid is now one push in with the source edge outside
+  - tokens 337,713, tools 83, seconds 5,585
+  - kept: journal/1227-183124-film.mp4
+- **18:31 decision** (client) Client looked at the six changed stretches (large sheets of the short ones, samples of the long ones): all hold. Sending to a third, last, fresh reviewer
+- **18:31 start** (reviewer) Review 3: fresh reviewer, told nothing of earlier reviews
+- **18:43 done** (reviewer) Review 3: pass, no must-fix, ten smaller points
+  - tokens 325,076, tools 59, seconds 526
+  - kept: journal/1227-184347-review-3.json
+- **18:43 decision** (client) Client checked the reviewer's two doubts. Arm at 90.0-90.5 does drop out for 1-3 frames four times: real, small, reported to the real client instead of opening a fourth round. Flashing measured by area: just over 3 flashes a second at 10.4-12.3 (red), 90.5-91.7 and 134.9-136.3
+- **18:46 check** (studio) review: ok
+  - cut list: {'shots': 47, 'clips': 83, 'shortest': 0.19, 'median': 0.75, 'longest': 21.19}; 93% of cuts on the music; motifs: ['A098.mp4']
+  - black 52.17-52.40 s: is it intended?
+  - black 81.63-82.03 s: is it intended?
+  - black 97.00-97.20 s: is it intended?
+  - black 136.17-136.40 s: is it intended?
+  - black 147.57-147.97 s: is it intended?
+  - picture frozen from 136.43 s: is it intended?
+  - picture frozen from 145.53 s: is it intended?
+  - loudness -15.1 LUFS, true peak -1.3 dBFS
+- **18:48 gate** (Claude, standing in for the client) final: approve
+- **18:53 fix** (producer) Harness 0.2.3: status took minutes because it replayed three films; it now answers in a second and leaves measuring to check
+- **18:53 decision** (producer) Correction: the harness flash check (a quarter of the whole picture, as broadcasters use) passes LURE. The three places just over 3 a second came from a stricter reading, one small patch at a time
+- **18:53 done** (producer) LURE delivered to the client as an mp4 with credits and known flaws; their verdict is awaited

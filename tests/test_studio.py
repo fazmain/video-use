@@ -286,3 +286,11 @@ def test_a_source_edge_inside_the_frame_is_found(tmp_path):
     assert not film("leaves_the_frame.mp4", arm.format(0))
     assert not film("in_the_middle.mp4", arm.format(200))
     assert not film("round.mp4", "geq=lum='255*lt(hypot(X-960,Y-560),520)':cb=128:cr=128")
+
+
+def test_status_is_quick_and_does_not_play_the_films(project, monkeypatch, capsys):
+    monkeypatch.setattr(studio, "check_film", lambda *a, **k: pytest.fail("status measured a film"))
+    studio.cmd_status(type("A", (), {"project": str(project)}))
+    assert "review" in capsys.readouterr().out
+    (project / "out/film.mp4").unlink()
+    assert "missing out/film.mp4" in studio.check(project, "final", measure=False)[0]

@@ -66,3 +66,7 @@ Set no provider keys: OpenMontage has optional paid AI services that stay off wi
 
 **Decision:** if any tool earns "yes", adopt and improve it. If none does, build only the director layer (footage map +
 music map + planning and review agents) on the best parts, and keep an existing renderer.
+
+## Second film
+
+[LURE](lure/README.md) was made with the `studio` pipeline that came out of this trial.

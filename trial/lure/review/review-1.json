@@ -1,0 +1,132 @@
+{
+ "film_sha": "c8e0f922228e28a4afb06dc6e687dd3f25eedcfcbe0be18cfb6fd2e146bc1ad9",
+ "verdict": "changes",
+ "must_fix": [
+  {
+   "t": 90.8,
+   "t_end": 91.2,
+   "what": "The gold strike falls apart. The cut-out keeps only the bright parts of a black fish: at 90.80 the head floats alone with a strip of scales above it, at 90.83 there are three loose pieces, and from 90.87 to 91.2 it is a thick yellow blur with grey-green scraps drifting beside it. In the source (A129, 20.9 to 21.4) the fish is whole, curls and shoots off as a sharp gold bar. As the only strike in the hunt, it reads as a fault, not a fish.",
+   "fix": "Rebuild A129 20.775 to 21.338 with a mask drawn round the whole body on each of the 17 frames, not one made from brightness, so the black flank and tail stay joined with a faint rim of the original blue behind them. Remove the added motion blur; the source has its own. If the mask will not hold, use the untouched frame with its water darkened to deep navy. Do not cut the dark body out."
+  },
+  {
+   "t": 25.57,
+   "t_end": 25.95,
+   "what": "The endless animal comes apart. The ribbon's tip swings down and away from the bristled tail, leaving clear black between them (widest about 25.7), in close-up and with the camera almost still. The tip then slides back into contact. This is the one shot that promises a single unbroken body.",
+   "fix": "Pin the ribbon's tip to the tail's end on every frame from 25.4 to 26.1 and bend the last fifth of the ribbon to follow, overlapping the tail by 20 to 30 pixels behind its bristles. Or hold a ribbon frame where they touch, or keep the camera tight on the tail until the 26.156 kick."
+  },
+  {
+   "t": 52.5,
+   "t_end": 58.4,
+   "what": "Logos are on screen in the quietest, longest-held wide shot. The robot's blue lid carries the round NOAA gull emblem (lower left of the lid) and two more printed marks (upper right and lower right). They are small and blue on blue, but the emblem is recognisable at 1920x1080. The brief rules out logos and any hint that NOAA endorses the film. These are painted on the machine, not captions, so the client could choose to allow them; as written, the brief does not.",
+   "fix": "Track the lid (slow, nearly rigid drift) and cover the three marks with a soft patch of the neighbouring blue plus matching grain, through the whole shot."
+  }
+ ],
+ "should_fix": [
+  {
+   "t": 34.35,
+   "what": "The entry into the eye looks stuck on. The teal web appears as a small, hard-edged, sharp disc on the red of the eye, beside the eye's real dark pupil (up and to the left), over a very soft enlargement. Until about 34.67 it is a web cropped to a coin.",
+   "fix": "Aim the push at the real dark pupil and let that darkness widen first, with the web coming up dim and soft inside it. Match its sharpness to the eye and feather the hole."
+  },
+  {
+   "t": 74.3,
+   "t_end": 76.2,
+   "what": "The 17.5 s fish take sags. Its eye leaves the top of the frame for about two seconds and we watch a chin and belly, just after the strongest stare and before the turn to face us.",
+   "fix": "Shorten the take: start it later in A091 so the turn arrives sooner, and give the freed seconds to one unused quiet picture before it. Or, if the take stays whole, scale it down slightly on black and move it down in that stretch; this only helps if the source holds picture above the crop."
+  },
+  {
+   "t": 97.23,
+   "t_end": 100.03,
+   "what": "The hook does not read. Four nearly identical framings of a grey, blurred, bent object; most viewers will see an unknown tool, or an insect leg. Bright cylinders at the upper right pull the eye off the hook. The enlargement is soft at the last step.",
+   "fix": "Darken the hardware at upper right to almost nothing, start tighter on the bend, and make each of the four steps a clearly bigger jump, ending one step wider than now to protect sharpness."
+  },
+  {
+   "t": 88.6,
+   "t_end": 90.6,
+   "what": "The squid after the drop looks enlarged: white arms are flat and burnt out, the mantle is smeared and plastic, the outline is soft. Worst at 89.5 to 89.9, the closest framing.",
+   "fix": "Hold the 89.531 jump about 25 percent wider, pull down the white arms, and add grain matched to the neighbouring shots."
+  },
+  {
+   "t": 93.67,
+   "t_end": 94.4,
+   "what": "The eel's last jump is very soft with a blurred halo at the edge.",
+   "fix": "End one step wider, tighten the mask edge and add grain."
+  },
+  {
+   "t": 112.43,
+   "what": "The first of the nine eyes is the weakest: a half-shut slit with a white glare line, soft and blocky, with no dark pupil to set the position that the next eight share.",
+   "fix": "Open with a stronger round eye, such as the 113.9 one, and place the octopus second or third; or darken the slit so a dark centre is there from the first hit."
+  },
+  {
+   "t": 114.67,
+   "what": "On the red fish a perfectly round black disc sits inside an oval pupil, so the edge is visibly drawn on.",
+   "fix": "Shape the black to this eye's own oval for these 11 frames."
+  },
+  {
+   "t": 58.43,
+   "t_end": 64.4,
+   "what": "Six nearly unchanging seconds on the blue comb jelly, small in the frame, and the top of its arch is clipped by the frame from about 62.2 to the cut.",
+   "fix": "Shift the picture down slightly from 61.8, or trim the shot to end before the clipping."
+  },
+  {
+   "t": 145.5,
+   "what": "LURE is fully lit for only about 1.2 s, then the film is black by 147.3.",
+   "fix": "Bring the word up about half a second earlier, or let the thread and word fade 0.4 s later under the music's tail."
+  },
+  {
+   "t": 147.5,
+   "what": "No credit appears in the film. The song is CC BY 4.0 and needs attribution wherever the film is shown.",
+   "fix": "Give the client the exact credit line to post with the film; do not add NOAA in any way that suggests endorsement."
+  }
+ ],
+ "weakest": [
+  {
+   "t": 90.8,
+   "what": "gold strike breaks into pieces",
+   "fix": "mask the whole fish by hand"
+  },
+  {
+   "t": 97.23,
+   "what": "the hook is unreadable",
+   "fix": "isolate the bend, bigger steps"
+  },
+  {
+   "t": 74.3,
+   "what": "the fish take loses its eye",
+   "fix": "shorten or reframe"
+  }
+ ],
+ "best": [
+  {
+   "t": 81.9,
+   "t_end": 88.4,
+   "what": "The robot's pool of light becomes a glint in a living eye. It turns the whole film round in one move, without a word. Best moment."
+  },
+  {
+   "t": 118.4,
+   "t_end": 136.3,
+   "what": "Coral, worms and flesh become irises on one locked pupil, then 26 animals build a ring one per sixteenth. This is the sequence nobody has seen before."
+  },
+  {
+   "t": 136.4,
+   "t_end": 147.3,
+   "what": "The thread, the brow, the blue eye, LURE. The final image is sharp, simple and memorable, and it answers the first black line on white."
+  },
+  {
+   "t": 10.43,
+   "what": "Crack in the ice to cable to living thread."
+  }
+ ],
+ "answers_brief": "Yes in idea and largely in craft. It is a real descent, it turns the watcher into the watched, it has an original central sequence and an ending that lands. It feels like a title sequence, not a nature programme. Three faults stand between it and a pass, each fixable with this footage.",
+ "checked": {
+  "timing": "Every hard cut lands on its planned beat, on the first frame at or after it (0 to 27 ms late). Camera slams in the fall and steps in the throat are mostly 11 to 48 ms after the hit; ring steps are within 31 ms of the sixteenth grid.",
+  "black_or_frozen": "Only short intentional blacks (81.7 to 82.0, 97.03 to 97.2, 136.2 to 136.4, end). No stray black or frozen frames found.",
+  "repeats": "By the timeline, the same source seconds recur only where one picture carries on across neighbouring shots: the ice (0 to 10.4), the eye at the 34.4 join, and the 26 ring animals (125.5 to 136.4), which loop back and forth. Several clips return at different seconds. No repeat stood out by eye.",
+  "flashing": "My own approximate luminance and red check stayed under the usual quarter-of-frame limit, but peaked at 24 percent around 135.1. Not a certified test.",
+  "sound": "-15.1 LUFS, peak -1.3 dBFS."
+ },
+ "not_judged": [
+  "How the film plays in motion: I saw stills and consecutive frames only.",
+  "Anything heard: the six music joins, designed sound, ice groans, and whether leftover voices or music from the clips are audible.",
+  "How strongly the cuts feel musical; I could only measure them."
+ ]
+}

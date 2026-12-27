@@ -1,0 +1,70 @@
+{
+ "gates": {
+  "screenplay": {
+   "gate": "screenplay",
+   "decision": "approve",
+   "by": "Claude, standing in for the client",
+   "note": "All seven notes answered and proven in motion. Editor notes in client/notes-2.md",
+   "sha": "063f98e9280f3597280a6f8fe04e4040fbc93f6526c249960b12bd136503e31e",
+   "at": "2026-12-27T11:42:18Z"
+  },
+  "rough": {
+   "gate": "rough",
+   "decision": "approve",
+   "by": "Claude, standing in for the client",
+   "note": "The drop and the growing eye now carry the film. Small notes for the finish in client/notes-4.md",
+   "sha": "47e82019da039a1571741c816238df1cdd939137cd2861a229f0fe0f7f4095e6",
+   "at": "2026-12-27T14:18:04Z"
+  },
+  "final": {
+   "gate": "final",
+   "decision": "approve",
+   "by": "Claude, standing in for the client",
+   "note": "",
+   "sha": "c33c877456d2fa9a26e00fe4286d73cf637256f4e50f2838836008b324c5e7c1",
+   "at": "2026-12-27T18:48:22Z"
+  }
+ },
+ "history": [
+  {
+   "gate": "screenplay",
+   "decision": "changes",
+   "by": "Claude, standing in for the client",
+   "note": "Idea, title and ending loved. Climax wheel reads as a collage, endless animal shot too timidly, vignettes look cheap, strikes ungraded. See client/notes-1.md",
+   "sha": "6b48d698a2ffca92bc4a379d419de20f12c4d7e453091d66668b0d13b064ae68",
+   "at": "2026-12-27T11:10:13Z"
+  },
+  {
+   "gate": "screenplay",
+   "decision": "approve",
+   "by": "Claude, standing in for the client",
+   "note": "All seven notes answered and proven in motion. Editor notes in client/notes-2.md",
+   "sha": "063f98e9280f3597280a6f8fe04e4040fbc93f6526c249960b12bd136503e31e",
+   "at": "2026-12-27T11:42:18Z"
+  },
+  {
+   "gate": "rough",
+   "decision": "changes",
+   "by": "Claude, standing in for the client",
+   "note": "Strong. The drop at 1:28 falls to near black on the music's biggest hit; also a loose join, similar irises, an eye that must grow, teal wedges in the ring. See client/notes-3.md",
+   "sha": "d6c4ca333a806322a9f8d611247bed22781663b81b934c6afcd475b07d183b13",
+   "at": "2026-12-27T13:23:42Z"
+  },
+  {
+   "gate": "rough",
+   "decision": "approve",
+   "by": "Claude, standing in for the client",
+   "note": "The drop and the growing eye now carry the film. Small notes for the finish in client/notes-4.md",
+   "sha": "47e82019da039a1571741c816238df1cdd939137cd2861a229f0fe0f7f4095e6",
+   "at": "2026-12-27T14:18:04Z"
+  },
+  {
+   "gate": "final",
+   "decision": "approve",
+   "by": "Claude, standing in for the client",
+   "note": "",
+   "sha": "c33c877456d2fa9a26e00fe4286d73cf637256f4e50f2838836008b324c5e7c1",
+   "at": "2026-12-27T18:48:22Z"
+  }
+ ]
+}

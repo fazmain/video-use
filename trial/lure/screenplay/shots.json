@@ -1,0 +1,2028 @@
+{
+ "motifs": [
+  "A098.mp4"
+ ],
+ "shots": [
+  {
+   "id": "s01",
+   "t0": 0,
+   "t1": 6.406,
+   "scene": 1,
+   "sources": [
+    {
+     "clip": "A005.mp4",
+     "in": 46.4,
+     "out": 48.9
+    }
+   ],
+   "graphic": "",
+   "speed": "0.39x",
+   "transition_in": "from white",
+   "why": "Overexposed to plain white; on 1.406 the exposure drops and one black line is there, upright, dead centre. It thickens."
+  },
+  {
+   "id": "s02",
+   "t0": 6.406,
+   "t1": 10.406,
+   "scene": 1,
+   "sources": [
+    {
+     "clip": "A005.mp4",
+     "in": 17.95,
+     "out": 19.2
+    }
+   ],
+   "graphic": "",
+   "speed": "0.31x",
+   "transition_in": "the line widens into the gap",
+   "why": "The same upright black shape is now a gap in the ice. It opens until black fills the frame."
+  },
+  {
+   "id": "s03",
+   "t0": 10.406,
+   "t1": 11.156,
+   "scene": 2,
+   "sources": [
+    {
+     "clip": "A045.mp4",
+     "in": 45.5,
+     "out": 46.1
+    }
+   ],
+   "graphic": "",
+   "speed": "1x (the source is a time-lapse)",
+   "transition_in": "the line stays, the world flips",
+   "why": "White becomes black and the black line becomes a lit cable, same place, same angle."
+  },
+  {
+   "id": "s04",
+   "t0": 11.156,
+   "t1": 11.906,
+   "scene": 2,
+   "sources": [
+    {
+     "clip": "A045.mp4",
+     "in": 47.2,
+     "out": 47.7
+    }
+   ],
+   "graphic": "",
+   "speed": "1x (the source is a time-lapse)",
+   "transition_in": "cut on the kick, cable locked in place",
+   "why": "Same cable, later: the men jump, the cable does not."
+  },
+  {
+   "id": "s05",
+   "t0": 11.906,
+   "t1": 12.656,
+   "scene": 2,
+   "sources": [
+    {
+     "clip": "A045.mp4",
+     "in": 48.4,
+     "out": 49.3
+    }
+   ],
+   "graphic": "",
+   "speed": "1x (the source is a time-lapse)",
+   "transition_in": "cut on the kick, cable locked in place",
+   "why": "The robot is in the water, glowing."
+  },
+  {
+   "id": "s06",
+   "t0": 12.656,
+   "t1": 13.219,
+   "scene": 2,
+   "sources": [
+    {
+     "clip": "A045.mp4",
+     "in": 50.6,
+     "out": 51.6
+    }
+   ],
+   "graphic": "",
+   "speed": "1x (the source is a time-lapse)",
+   "transition_in": "cut on the kick, cable locked in place",
+   "why": "The glow goes under and dies. Smack on 12.656."
+  },
+  {
+   "id": "s07",
+   "t0": 13.219,
+   "t1": 34.406,
+   "scene": 3,
+   "sources": [
+    {
+     "clip": "A098.mp4",
+     "in": 49.7,
+     "out": 50.8
+    },
+    {
+     "clip": "A004.mp4",
+     "in": 9.6,
+     "out": 12.4
+    },
+    {
+     "clip": "A101.mp4",
+     "in": 44.7,
+     "out": 46.1
+    },
+    {
+     "clip": "A027.mp4",
+     "in": 60.05,
+     "out": 61.95
+    },
+    {
+     "clip": "A079.mp4",
+     "in": 34.0,
+     "out": 35.9
+    },
+    {
+     "clip": "A023.mp4",
+     "in": 34.0,
+     "out": 36.85
+    },
+    {
+     "clip": "A024.mp4",
+     "in": 6.6,
+     "out": 9.7
+    },
+    {
+     "clip": "A123.mp4",
+     "in": 14.8,
+     "out": 17.75
+    },
+    {
+     "clip": "A099.mp4",
+     "in": 23.4,
+     "out": 27.8
+    }
+   ],
+   "graphic": "",
+   "speed": "0.3x to 1x, per animal",
+   "transition_in": "the cable is replaced by a thread in the same place",
+   "why": "The endless animal, one unbroken fall. On every kick the camera slams to a new distance and a new tilt: the lantern fills the screen (14.9), the whole length of nine animals is seen at once (23.9), we roll right over (28 to 32). Ends on one eye.",
+   "camera": [
+    {
+     "t": 13.219,
+     "place": 0.55,
+     "closeness": 1.5,
+     "tilt": 0
+    },
+    {
+     "t": 14.156,
+     "place": 1.25,
+     "closeness": 1.1,
+     "tilt": -8
+    },
+    {
+     "t": 14.906,
+     "place": 1.33,
+     "closeness": 2.9,
+     "tilt": 14
+    },
+    {
+     "t": 15.656,
+     "place": 1.9,
+     "closeness": 0.9,
+     "tilt": -20
+    },
+    {
+     "t": 16.219,
+     "place": 2.35,
+     "closeness": 2.7,
+     "tilt": -32
+    },
+    {
+     "t": 17.156,
+     "place": 2.6,
+     "closeness": 2.6,
+     "tilt": 24
+    },
+    {
+     "t": 17.906,
+     "place": 3.1,
+     "closeness": 0.95,
+     "tilt": 40
+    },
+    {
+     "t": 18.656,
+     "place": 3.5,
+     "closeness": 3.2,
+     "tilt": 72
+    },
+    {
+     "t": 19.219,
+     "place": 3.75,
+     "closeness": 3.0,
+     "tilt": 96
+    },
+    {
+     "t": 20.156,
+     "place": 3.4,
+     "closeness": 0.42,
+     "tilt": 30
+    },
+    {
+     "t": 20.906,
+     "place": 4.2,
+     "closeness": 1.4,
+     "tilt": -24
+    },
+    {
+     "t": 21.656,
+     "place": 4.35,
+     "closeness": 3.0,
+     "tilt": -58
+    },
+    {
+     "t": 22.406,
+     "place": 4.65,
+     "closeness": 3.0,
+     "tilt": -84
+    },
+    {
+     "t": 23.156,
+     "place": 4.8,
+     "closeness": 1.0,
+     "tilt": -30
+    },
+    {
+     "t": 23.906,
+     "place": 4.6,
+     "closeness": 0.215,
+     "tilt": -62
+    },
+    {
+     "t": 24.656,
+     "place": 5.2,
+     "closeness": 1.5,
+     "tilt": 12
+    },
+    {
+     "t": 25.219,
+     "place": 5.4,
+     "closeness": 3.3,
+     "tilt": 44
+    },
+    {
+     "t": 26.156,
+     "place": 5.65,
+     "closeness": 3.0,
+     "tilt": 78
+    },
+    {
+     "t": 26.906,
+     "place": 5.8,
+     "closeness": 1.1,
+     "tilt": 100
+    },
+    {
+     "t": 27.469,
+     "place": 6.2,
+     "closeness": 2.0,
+     "tilt": 60
+    },
+    {
+     "t": 28.406,
+     "place": 6.5,
+     "closeness": 3.2,
+     "tilt": 150
+    },
+    {
+     "t": 29.156,
+     "place": 6.7,
+     "closeness": 1.0,
+     "tilt": 176
+    },
+    {
+     "t": 29.906,
+     "place": 6.9,
+     "closeness": 0.36,
+     "tilt": 205
+    },
+    {
+     "t": 30.656,
+     "place": 7.2,
+     "closeness": 2.6,
+     "tilt": 300
+    },
+    {
+     "t": 31.219,
+     "place": 7.35,
+     "closeness": 3.6,
+     "tilt": 345
+    },
+    {
+     "t": 32.156,
+     "place": 7.8,
+     "closeness": 1.1,
+     "tilt": 372
+    },
+    {
+     "t": 32.906,
+     "place": 8.03,
+     "closeness": 1.5,
+     "tilt": 364
+    },
+    {
+     "t": 33.656,
+     "place": 8.212,
+     "closeness": 4.0,
+     "tilt": 359
+    },
+    {
+     "t": 34.219,
+     "place": 8.212,
+     "closeness": 4.6,
+     "tilt": 358
+    }
+   ]
+  },
+  {
+   "id": "s08",
+   "t0": 34.406,
+   "t1": 52.406,
+   "scene": 4,
+   "sources": [
+    {
+     "clip": "A043.mp4",
+     "in": 0.6,
+     "out": 3.0
+    },
+    {
+     "clip": "A126.mp4",
+     "in": 11.2,
+     "out": 14.0
+    },
+    {
+     "clip": "A013.mp4",
+     "in": 185.5,
+     "out": 187.3
+    },
+    {
+     "clip": "A013.mp4",
+     "in": 152.3,
+     "out": 153.8
+    },
+    {
+     "clip": "A048.mp4",
+     "in": 18.7,
+     "out": 19.9
+    },
+    {
+     "clip": "A039.mp4",
+     "in": 5.1,
+     "out": 7.9
+    }
+   ],
+   "graphic": "",
+   "speed": "0.33x to 0.9x, per animal",
+   "transition_in": "we fall into the pupil of the eye; it opens and passes us",
+   "why": "The throat. Each animal opens at the centre, grows past the lens and is gone behind us. Nothing fades. Ends inside a black mouth."
+  },
+  {
+   "id": "s09",
+   "t0": 52.406,
+   "t1": 58.406,
+   "scene": 5,
+   "sources": [
+    {
+     "clip": "A115.mp4",
+     "in": 6.4,
+     "out": 12.4
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "out of the black mouth",
+   "why": "Untouched. Our machine from outside, tiny. A hammerhead passes behind it and nothing announces it."
+  },
+  {
+   "id": "s10",
+   "t0": 58.406,
+   "t1": 64.406,
+   "scene": 5,
+   "sources": [
+    {
+     "clip": "A059.mp4",
+     "in": 14.3,
+     "out": 20.3
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut",
+   "why": "Untouched. A creature made of rows of light, on the swell."
+  },
+  {
+   "id": "s11",
+   "t0": 64.406,
+   "t1": 81.906,
+   "scene": 5,
+   "sources": [
+    {
+     "clip": "A091.mp4",
+     "in": 4.6,
+     "out": 22.1
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut",
+   "why": "Untouched, one single take of seventeen seconds. A huge pale fish arrives, its eye passes over us, it turns and faces us, it leaves."
+  },
+  {
+   "id": "s12",
+   "t0": 81.906,
+   "t1": 88.406,
+   "scene": 6,
+   "sources": [
+    {
+     "clip": "A094.mp4",
+     "in": 12.0,
+     "out": 18.5
+    },
+    {
+     "clip": "A104.mp4",
+     "in": 14.8,
+     "out": 21.13
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "its exit leaves black",
+   "why": "Our robot and its pool of light, alone. The camera backs away and it is a glint inside a living pupil. Nothing moves for the last beat."
+  },
+  {
+   "id": "s13",
+   "t0": 88.406,
+   "t1": 89.906,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A104.mp4",
+     "in": 21.13,
+     "out": 22.63
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "no cut: the animal itself bolts",
+   "why": "The drop. The fish bolts and its flank wipes the lens to black."
+  },
+  {
+   "id": "s14",
+   "t0": 89.906,
+   "t1": 90.656,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A129.mp4",
+     "in": 20.25,
+     "out": 21.0
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut hidden in the dark flank",
+   "why": "It hangs in the black and waits."
+  },
+  {
+   "id": "s15",
+   "t0": 90.656,
+   "t1": 91.219,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A129.mp4",
+     "in": 21.0,
+     "out": 21.56
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "It strikes: one streak of gold, out left."
+  },
+  {
+   "id": "s16",
+   "t0": 91.219,
+   "t1": 92.156,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A090.mp4",
+     "in": 4.45,
+     "out": 5.387
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "An eel, whole, coming."
+  },
+  {
+   "id": "s17",
+   "t0": 92.156,
+   "t1": 92.906,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A090.mp4",
+     "in": 5.387,
+     "out": 6.137
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "Closer. The mouth starts to open."
+  },
+  {
+   "id": "s18",
+   "t0": 92.906,
+   "t1": 93.656,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A090.mp4",
+     "in": 6.137,
+     "out": 6.887
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "Closer. Wide open, at us."
+  },
+  {
+   "id": "s19",
+   "t0": 93.656,
+   "t1": 94.406,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A090.mp4",
+     "in": 6.887,
+     "out": 7.637
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "The mouth is the frame."
+  },
+  {
+   "id": "s20",
+   "t0": 94.406,
+   "t1": 95.156,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A100.mp4",
+     "in": 75.2,
+     "out": 75.95
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "A blood-red cape, spread."
+  },
+  {
+   "id": "s21",
+   "t0": 95.156,
+   "t1": 95.906,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A100.mp4",
+     "in": 76.5,
+     "out": 77.25
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "Closer; it folds down."
+  },
+  {
+   "id": "s22",
+   "t0": 95.906,
+   "t1": 96.656,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A100.mp4",
+     "in": 77.6,
+     "out": 78.35
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "Closer; it closes."
+  },
+  {
+   "id": "s23",
+   "t0": 96.656,
+   "t1": 97.031,
+   "scene": 7,
+   "sources": [
+    {
+     "clip": "A100.mp4",
+     "in": 78.7,
+     "out": 79.075
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the kick",
+   "why": "Nothing but red."
+  },
+  {
+   "id": "s24",
+   "t0": 97.031,
+   "t1": 97.219,
+   "scene": 7,
+   "sources": [],
+   "graphic": "black, 0.19 s",
+   "speed": "",
+   "transition_in": "cut to black",
+   "why": "The bass drops out and so does the picture."
+  },
+  {
+   "id": "s25",
+   "t0": 97.219,
+   "t1": 98.156,
+   "scene": 8,
+   "sources": [
+    {
+     "clip": "A088.mp4",
+     "in": 48.35,
+     "out": 48.97
+    }
+   ],
+   "graphic": "",
+   "speed": "0.66x",
+   "transition_in": "cut on a lone kick",
+   "why": "A hook, white on black, big enough to read at once."
+  },
+  {
+   "id": "s26",
+   "t0": 98.156,
+   "t1": 98.906,
+   "scene": 8,
+   "sources": [
+    {
+     "clip": "A088.mp4",
+     "in": 48.97,
+     "out": 49.47
+    }
+   ],
+   "graphic": "",
+   "speed": "0.66x",
+   "transition_in": "cut on a lone kick",
+   "why": "Closer."
+  },
+  {
+   "id": "s27",
+   "t0": 98.906,
+   "t1": 99.656,
+   "scene": 8,
+   "sources": [
+    {
+     "clip": "A088.mp4",
+     "in": 49.47,
+     "out": 49.97
+    }
+   ],
+   "graphic": "",
+   "speed": "0.66x",
+   "transition_in": "cut on a lone kick",
+   "why": "Closer."
+  },
+  {
+   "id": "s28",
+   "t0": 99.656,
+   "t1": 100.031,
+   "scene": 8,
+   "sources": [
+    {
+     "clip": "A088.mp4",
+     "in": 49.97,
+     "out": 50.22
+    }
+   ],
+   "graphic": "",
+   "speed": "0.66x",
+   "transition_in": "cut on a lone kick",
+   "why": "The hook. The world has gone quiet around four lone kicks."
+  },
+  {
+   "id": "s29",
+   "t0": 100.031,
+   "t1": 100.406,
+   "scene": 9,
+   "sources": [
+    {
+     "clip": "A017.mp4",
+     "in": 73.95,
+     "out": 74.325
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the first of the double blow",
+   "why": "Ten white lines and a horned head."
+  },
+  {
+   "id": "s30",
+   "t0": 100.406,
+   "t1": 104.906,
+   "scene": 9,
+   "sources": [
+    {
+     "clip": "A017.mp4",
+     "in": 74.325,
+     "out": 78.8
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "punch closer on the second blow",
+   "why": "It comes straight at the lens and its arms whip past. Held, untouched, over the empty bar at 103.4."
+  },
+  {
+   "id": "s31",
+   "t0": 104.906,
+   "t1": 106.406,
+   "scene": 9,
+   "sources": [
+    {
+     "clip": "A068.mp4",
+     "in": 102.4,
+     "out": 103.9
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut: the loose arms become loose bodies",
+   "why": "A hundred lines."
+  },
+  {
+   "id": "s32",
+   "t0": 106.406,
+   "t1": 110.906,
+   "scene": 9,
+   "sources": [
+    {
+     "clip": "A006.mp4",
+     "in": 25.5,
+     "out": 30.0
+    }
+   ],
+   "graphic": "",
+   "speed": "1x, frame turned 80 degrees",
+   "transition_in": "cut on the slant the bodies share",
+   "why": "Ten thousand lines, all falling one way. One take, untouched, four and a half seconds."
+  },
+  {
+   "id": "s33",
+   "t0": 110.906,
+   "t1": 112.406,
+   "scene": 9,
+   "sources": [
+    {
+     "clip": "A095.mp4",
+     "in": 13.0,
+     "out": 14.5
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut",
+   "why": "A knot of arms. We push to its centre, exactly where the first eye will be."
+  },
+  {
+   "id": "s34",
+   "t0": 112.406,
+   "t1": 113.156,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A109.mp4",
+     "in": 18.5,
+     "out": 19.25
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "The stare. A slit eye, full frame, no border. From here to 2:16 the pupil never leaves the centre."
+  },
+  {
+   "id": "s35",
+   "t0": 113.156,
+   "t1": 113.906,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A116.mp4",
+     "in": 30,
+     "out": 30.75
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "Eye 2, full frame."
+  },
+  {
+   "id": "s36",
+   "t0": 113.906,
+   "t1": 114.656,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A073.mp4",
+     "in": 41,
+     "out": 41.75
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "Eye 3, full frame."
+  },
+  {
+   "id": "s37",
+   "t0": 114.656,
+   "t1": 115.031,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A075.mp4",
+     "in": 92.3,
+     "out": 92.675
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "Eye 4, full frame."
+  },
+  {
+   "id": "s38",
+   "t0": 115.031,
+   "t1": 115.781,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A057.mp4",
+     "in": 27.5,
+     "out": 28.25
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "Eye 5, full frame."
+  },
+  {
+   "id": "s39",
+   "t0": 115.781,
+   "t1": 116.344,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A113.mp4",
+     "in": 16,
+     "out": 16.563
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "Eye 6, full frame."
+  },
+  {
+   "id": "s40",
+   "t0": 116.344,
+   "t1": 116.906,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A049.mp4",
+     "in": 35,
+     "out": 35.562
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "Eye 7, full frame."
+  },
+  {
+   "id": "s41",
+   "t0": 116.906,
+   "t1": 117.656,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A067.mp4",
+     "in": 45,
+     "out": 45.75
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "Eye 8, full frame."
+  },
+  {
+   "id": "s42",
+   "t0": 117.656,
+   "t1": 118.406,
+   "scene": 10,
+   "sources": [
+    {
+     "clip": "A069.mp4",
+     "in": 78.55,
+     "out": 79.3
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, pupil locked in place and size",
+   "why": "Eye 9, full frame."
+  },
+  {
+   "id": "s43",
+   "t0": 118.406,
+   "t1": 121.406,
+   "scene": 11,
+   "sources": [
+    {
+     "clip": "A037.mp4",
+     "in": 6.5,
+     "out": 6.875
+    },
+    {
+     "clip": "A012.mp4",
+     "in": 20,
+     "out": 20.375
+    },
+    {
+     "clip": "A074.mp4",
+     "in": 42,
+     "out": 42.375
+    },
+    {
+     "clip": "A105.mp4",
+     "in": 19,
+     "out": 19.375
+    },
+    {
+     "clip": "A080.mp4",
+     "in": 17,
+     "out": 17.375
+    },
+    {
+     "clip": "A056.mp4",
+     "in": 86,
+     "out": 86.375
+    },
+    {
+     "clip": "A074.mp4",
+     "in": 31,
+     "out": 31.375
+    },
+    {
+     "clip": "A074.mp4",
+     "in": 28,
+     "out": 28.375
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the hit, same pupil",
+   "why": "The iris turns to matter: worms, coils, coral, reeds, flesh, smoke. A new one every eighth, and a jump in size on every sixteenth between.",
+   "cells": [
+    {
+     "t": 118.406,
+     "clip": "A037.mp4",
+     "in": 6.5,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 118.781,
+     "clip": "A012.mp4",
+     "in": 20,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 3,
+     "flip": false
+    },
+    {
+     "t": 119.156,
+     "clip": "A074.mp4",
+     "in": 42,
+     "crop": [
+      0.05,
+      0,
+      0.85,
+      0.9
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 119.531,
+     "clip": "A105.mp4",
+     "in": 19,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 119.906,
+     "clip": "A080.mp4",
+     "in": 17,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 120.281,
+     "clip": "A056.mp4",
+     "in": 86,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 120.656,
+     "clip": "A074.mp4",
+     "in": 31,
+     "crop": [
+      0.35,
+      0.3,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 121.031,
+     "clip": "A074.mp4",
+     "in": 28,
+     "crop": [
+      0,
+      0,
+      1,
+      0.95
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    }
+   ]
+  },
+  {
+   "id": "s44",
+   "t0": 121.406,
+   "t1": 125.531,
+   "scene": 11,
+   "sources": [
+    {
+     "clip": "A022.mp4",
+     "in": 14,
+     "out": 14.188
+    },
+    {
+     "clip": "A031.mp4",
+     "in": 30,
+     "out": 30.188
+    },
+    {
+     "clip": "A060.mp4",
+     "in": 20,
+     "out": 20.188
+    },
+    {
+     "clip": "A084.mp4",
+     "in": 35,
+     "out": 35.188
+    },
+    {
+     "clip": "A074.mp4",
+     "in": 37,
+     "out": 37.188
+    },
+    {
+     "clip": "A002.mp4",
+     "in": 34,
+     "out": 34.188
+    },
+    {
+     "clip": "A082.mp4",
+     "in": 45.5,
+     "out": 45.688
+    },
+    {
+     "clip": "A040.mp4",
+     "in": 30,
+     "out": 30.188
+    },
+    {
+     "clip": "A080.mp4",
+     "in": 27.5,
+     "out": 27.688
+    },
+    {
+     "clip": "A114.mp4",
+     "in": 9,
+     "out": 9.188
+    },
+    {
+     "clip": "A065.mp4",
+     "in": 19,
+     "out": 19.188
+    },
+    {
+     "clip": "A022.mp4",
+     "in": 10.5,
+     "out": 10.688
+    },
+    {
+     "clip": "A107.mp4",
+     "in": 45,
+     "out": 45.188
+    },
+    {
+     "clip": "A012.mp4",
+     "in": 26,
+     "out": 26.188
+    },
+    {
+     "clip": "A009.mp4",
+     "in": 35,
+     "out": 35.188
+    },
+    {
+     "clip": "A120.mp4",
+     "in": 26,
+     "out": 26.188
+    },
+    {
+     "clip": "A074.mp4",
+     "in": 60,
+     "out": 60.188
+    },
+    {
+     "clip": "A084.mp4",
+     "in": 63,
+     "out": 63.188
+    },
+    {
+     "clip": "A056.mp4",
+     "in": 40,
+     "out": 40.188
+    },
+    {
+     "clip": "A046.mp4",
+     "in": 43,
+     "out": 43.188
+    },
+    {
+     "clip": "A074.mp4",
+     "in": 76,
+     "out": 76.188
+    },
+    {
+     "clip": "A107.mp4",
+     "in": 20,
+     "out": 20.188
+    }
+   ],
+   "graphic": "",
+   "speed": "1x",
+   "transition_in": "cut on the sixteenth, same pupil",
+   "why": "Twenty-two irises in twenty-two sixteenths.",
+   "cells": [
+    {
+     "t": 121.406,
+     "clip": "A022.mp4",
+     "in": 14,
+     "crop": [
+      0.0,
+      0.4,
+      0.8,
+      0.95
+     ],
+     "quarter_turns": 0,
+     "bands": 1,
+     "flip": true
+    },
+    {
+     "t": 121.594,
+     "clip": "A031.mp4",
+     "in": 30,
+     "crop": [
+      0.38,
+      0,
+      0.8,
+      1
+     ],
+     "quarter_turns": 1,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 121.781,
+     "clip": "A060.mp4",
+     "in": 20,
+     "crop": [
+      0.15,
+      0.36,
+      0.66,
+      0.92
+     ],
+     "quarter_turns": 0,
+     "bands": 1,
+     "flip": false
+    },
+    {
+     "t": 121.969,
+     "clip": "A084.mp4",
+     "in": 35,
+     "crop": [
+      0.05,
+      0.05,
+      0.98,
+      0.55
+     ],
+     "quarter_turns": 0,
+     "bands": 1,
+     "flip": false
+    },
+    {
+     "t": 122.156,
+     "clip": "A074.mp4",
+     "in": 37,
+     "crop": [
+      0.2,
+      0,
+      0.55,
+      1
+     ],
+     "quarter_turns": 1,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 122.344,
+     "clip": "A002.mp4",
+     "in": 34,
+     "crop": [
+      0.25,
+      0.1,
+      0.7,
+      0.9
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 122.531,
+     "clip": "A082.mp4",
+     "in": 45.5,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 122.719,
+     "clip": "A040.mp4",
+     "in": 30,
+     "crop": [
+      0,
+      0.1,
+      1,
+      0.85
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 122.906,
+     "clip": "A080.mp4",
+     "in": 27.5,
+     "crop": [
+      0.0,
+      0.0,
+      1,
+      0.55
+     ],
+     "quarter_turns": 0,
+     "bands": 1,
+     "flip": true
+    },
+    {
+     "t": 123.094,
+     "clip": "A114.mp4",
+     "in": 9,
+     "crop": [
+      0,
+      0.3,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 123.281,
+     "clip": "A065.mp4",
+     "in": 19,
+     "crop": [
+      0.5,
+      0.3,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 123.469,
+     "clip": "A022.mp4",
+     "in": 10.5,
+     "crop": [
+      0.0,
+      0.5,
+      0.75,
+      0.95
+     ],
+     "quarter_turns": 0,
+     "bands": 1,
+     "flip": true
+    },
+    {
+     "t": 123.656,
+     "clip": "A107.mp4",
+     "in": 45,
+     "crop": [
+      0.35,
+      0.2,
+      0.6,
+      0.8
+     ],
+     "quarter_turns": 1,
+     "bands": 1,
+     "flip": false
+    },
+    {
+     "t": 123.844,
+     "clip": "A012.mp4",
+     "in": 26,
+     "crop": [
+      0.4,
+      0,
+      1,
+      0.8
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 124.031,
+     "clip": "A009.mp4",
+     "in": 35,
+     "crop": [
+      0.1,
+      0.1,
+      0.9,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 124.219,
+     "clip": "A120.mp4",
+     "in": 26,
+     "crop": [
+      0.2,
+      0.5,
+      0.62,
+      0.88
+     ],
+     "quarter_turns": 0,
+     "bands": 1,
+     "flip": false
+    },
+    {
+     "t": 124.406,
+     "clip": "A074.mp4",
+     "in": 60,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 124.594,
+     "clip": "A084.mp4",
+     "in": 63,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 1,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 124.781,
+     "clip": "A056.mp4",
+     "in": 40,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 124.969,
+     "clip": "A046.mp4",
+     "in": 43,
+     "crop": [
+      0.2,
+      0.12,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 125.156,
+     "clip": "A074.mp4",
+     "in": 76,
+     "crop": [
+      0,
+      0,
+      0.8,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 125.344,
+     "clip": "A107.mp4",
+     "in": 20,
+     "crop": [
+      0.3,
+      0.3,
+      0.7,
+      0.6
+     ],
+     "quarter_turns": 0,
+     "bands": 1,
+     "flip": false
+    }
+   ]
+  },
+  {
+   "id": "s45",
+   "t0": 125.531,
+   "t1": 130.406,
+   "scene": 11,
+   "sources": [
+    {
+     "clip": "A125.mp4",
+     "in": 18.6,
+     "out": 19.5
+    },
+    {
+     "clip": "A018.mp4",
+     "in": 12.0,
+     "out": 12.9
+    },
+    {
+     "clip": "A087.mp4",
+     "in": 15.0,
+     "out": 15.9
+    },
+    {
+     "clip": "A050.mp4",
+     "in": 6.6,
+     "out": 7.5
+    },
+    {
+     "clip": "A106.mp4",
+     "in": 34.0,
+     "out": 34.9
+    },
+    {
+     "clip": "A034.mp4",
+     "in": 24.6,
+     "out": 25.5
+    },
+    {
+     "clip": "A111.mp4",
+     "in": 8.0,
+     "out": 8.9
+    },
+    {
+     "clip": "A041.mp4",
+     "in": 28.0,
+     "out": 28.9
+    },
+    {
+     "clip": "A014.mp4",
+     "in": 28.0,
+     "out": 28.9
+    },
+    {
+     "clip": "A020.mp4",
+     "in": 20.5,
+     "out": 21.4
+    },
+    {
+     "clip": "A015.mp4",
+     "in": 29.0,
+     "out": 29.9
+    },
+    {
+     "clip": "A028.mp4",
+     "in": 35.0,
+     "out": 35.9
+    },
+    {
+     "clip": "A053.mp4",
+     "in": 34.6,
+     "out": 35.5
+    },
+    {
+     "clip": "A011.mp4",
+     "in": 20.0,
+     "out": 20.9
+    },
+    {
+     "clip": "A003.mp4",
+     "in": 19.4,
+     "out": 20.3
+    },
+    {
+     "clip": "A021.mp4",
+     "in": 20.4,
+     "out": 21.3
+    },
+    {
+     "clip": "A081.mp4",
+     "in": 10.0,
+     "out": 10.9
+    },
+    {
+     "clip": "A033.mp4",
+     "in": 25.6,
+     "out": 26.5
+    },
+    {
+     "clip": "A093.mp4",
+     "in": 34.4,
+     "out": 35.3
+    },
+    {
+     "clip": "A122.mp4",
+     "in": 12.0,
+     "out": 12.9
+    },
+    {
+     "clip": "A008.mp4",
+     "in": 41.3,
+     "out": 42.2
+    },
+    {
+     "clip": "A072.mp4",
+     "in": 59.2,
+     "out": 60.1
+    },
+    {
+     "clip": "A112.mp4",
+     "in": 20.6,
+     "out": 21.5
+    },
+    {
+     "clip": "A066.mp4",
+     "in": 13.6,
+     "out": 14.5
+    },
+    {
+     "clip": "A016.mp4",
+     "in": 12.3,
+     "out": 13.2
+    },
+    {
+     "clip": "A128.mp4",
+     "in": 28.0,
+     "out": 28.9
+    },
+    {
+     "clip": "A031.mp4",
+     "in": 20,
+     "out": 20.75
+    },
+    {
+     "clip": "A046.mp4",
+     "in": 22,
+     "out": 22.75
+    },
+    {
+     "clip": "A040.mp4",
+     "in": 50,
+     "out": 50.75
+    },
+    {
+     "clip": "A029.mp4",
+     "in": 37,
+     "out": 37.75
+    },
+    {
+     "clip": "A084.mp4",
+     "in": 59,
+     "out": 59.75
+    },
+    {
+     "clip": "A082.mp4",
+     "in": 14.5,
+     "out": 15.25
+    },
+    {
+     "clip": "A089.mp4",
+     "in": 18,
+     "out": 18.75
+    }
+   ],
+   "graphic": "",
+   "speed": "0.25x to 1x, back and forth",
+   "transition_in": "cut on the sixteenth, same pupil",
+   "why": "One animal lands on every sixteenth, clockwise, in order of colour, over an iris that still changes on every beat. The twenty-sixth closes the ring on 130.406.",
+   "cells": [
+    {
+     "t": 125.531,
+     "clip": "A031.mp4",
+     "in": 20,
+     "crop": [
+      0,
+      0.1,
+      1,
+      0.9
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 126.281,
+     "clip": "A046.mp4",
+     "in": 22,
+     "crop": [
+      0.2,
+      0.12,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 127.031,
+     "clip": "A040.mp4",
+     "in": 50,
+     "crop": [
+      0.1,
+      0.1,
+      1,
+      0.8
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 127.781,
+     "clip": "A029.mp4",
+     "in": 37,
+     "crop": [
+      0.3,
+      0.1,
+      0.7,
+      0.5
+     ],
+     "quarter_turns": 0,
+     "bands": 1,
+     "flip": false
+    },
+    {
+     "t": 128.531,
+     "clip": "A084.mp4",
+     "in": 59,
+     "crop": [
+      0.1,
+      0.1,
+      0.8,
+      1
+     ],
+     "quarter_turns": 1,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 129.281,
+     "clip": "A082.mp4",
+     "in": 14.5,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    },
+    {
+     "t": 130.031,
+     "clip": "A089.mp4",
+     "in": 18,
+     "crop": [
+      0.3,
+      0.1,
+      0.7,
+      0.9
+     ],
+     "quarter_turns": 0,
+     "bands": 2,
+     "flip": false
+    }
+   ],
+   "ring_order": [
+    "A125",
+    "A018",
+    "A087",
+    "A050",
+    "A106",
+    "A034",
+    "A111",
+    "A041",
+    "A014",
+    "A020",
+    "A015",
+    "A028",
+    "A053",
+    "A011",
+    "A003",
+    "A021",
+    "A081",
+    "A033",
+    "A093",
+    "A122",
+    "A008",
+    "A072",
+    "A112",
+    "A066",
+    "A016",
+    "A128"
+   ]
+  },
+  {
+   "id": "s46",
+   "t0": 130.406,
+   "t1": 136.406,
+   "scene": 11,
+   "sources": [
+    {
+     "clip": "A125.mp4",
+     "in": 18.6,
+     "out": 19.5
+    },
+    {
+     "clip": "A018.mp4",
+     "in": 12.0,
+     "out": 12.9
+    },
+    {
+     "clip": "A087.mp4",
+     "in": 15.0,
+     "out": 15.9
+    },
+    {
+     "clip": "A050.mp4",
+     "in": 6.6,
+     "out": 7.5
+    },
+    {
+     "clip": "A106.mp4",
+     "in": 34.0,
+     "out": 34.9
+    },
+    {
+     "clip": "A034.mp4",
+     "in": 24.6,
+     "out": 25.5
+    },
+    {
+     "clip": "A111.mp4",
+     "in": 8.0,
+     "out": 8.9
+    },
+    {
+     "clip": "A041.mp4",
+     "in": 28.0,
+     "out": 28.9
+    },
+    {
+     "clip": "A014.mp4",
+     "in": 28.0,
+     "out": 28.9
+    },
+    {
+     "clip": "A020.mp4",
+     "in": 20.5,
+     "out": 21.4
+    },
+    {
+     "clip": "A015.mp4",
+     "in": 29.0,
+     "out": 29.9
+    },
+    {
+     "clip": "A028.mp4",
+     "in": 35.0,
+     "out": 35.9
+    },
+    {
+     "clip": "A053.mp4",
+     "in": 34.6,
+     "out": 35.5
+    },
+    {
+     "clip": "A011.mp4",
+     "in": 20.0,
+     "out": 20.9
+    },
+    {
+     "clip": "A003.mp4",
+     "in": 19.4,
+     "out": 20.3
+    },
+    {
+     "clip": "A021.mp4",
+     "in": 20.4,
+     "out": 21.3
+    },
+    {
+     "clip": "A081.mp4",
+     "in": 10.0,
+     "out": 10.9
+    },
+    {
+     "clip": "A033.mp4",
+     "in": 25.6,
+     "out": 26.5
+    },
+    {
+     "clip": "A093.mp4",
+     "in": 34.4,
+     "out": 35.3
+    },
+    {
+     "clip": "A122.mp4",
+     "in": 12.0,
+     "out": 12.9
+    },
+    {
+     "clip": "A008.mp4",
+     "in": 41.3,
+     "out": 42.2
+    },
+    {
+     "clip": "A072.mp4",
+     "in": 59.2,
+     "out": 60.1
+    },
+    {
+     "clip": "A112.mp4",
+     "in": 20.6,
+     "out": 21.5
+    },
+    {
+     "clip": "A066.mp4",
+     "in": 13.6,
+     "out": 14.5
+    },
+    {
+     "clip": "A016.mp4",
+     "in": 12.3,
+     "out": 13.2
+    },
+    {
+     "clip": "A128.mp4",
+     "in": 28.0,
+     "out": 28.9
+    }
+   ],
+   "graphic": "",
+   "speed": "0.25x to 1x, back and forth",
+   "transition_in": "the ring closes",
+   "why": "The eye. It turns one tooth on every sixteenth. First bar: two sixteenths whole, two from inside the ring, and again. Second bar: one jump closer on every beat until the pupil is the frame."
+  },
+  {
+   "id": "s47",
+   "t0": 136.406,
+   "t1": 148.0,
+   "scene": 12,
+   "sources": [
+    {
+     "clip": "A098.mp4",
+     "in": 50.85,
+     "out": 53.5
+    },
+    {
+     "clip": "A098.mp4",
+     "in": 59.85,
+     "out": 62.15
+    }
+   ],
+   "graphic": "the word LURE, 145.2 to 147.5",
+   "speed": "0.4x then 0.5x",
+   "transition_in": "the pupil has swallowed the frame; one thread hangs in it",
+   "why": "One thread on black. At 138.4 the camera goes down it: brow, blue eye. Held. The light leaves the fish, the thread stays lit, the word LURE. Black by 147.5."
+  }
+ ]
+}
