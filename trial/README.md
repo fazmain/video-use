@@ -1,16 +1,18 @@
 # Trial: which agent editor should replace video-use?
 
-Four tools get the same clips, song and brief. Checked on 2026-12-27, Linux, CPU only.
+Three tools get the same clips, song and brief. Checked on 2026-12-27, Linux, CPU only.
 
 | Tool | Driven by | Needs | Your music | Licence |
 |---|---|---|---|---|
 | HyperFrames | Claude Code / Codex | nothing | beats, downbeats, tempo, sections | Apache-2.0 |
 | OpenMontage | Claude Code / Codex | nothing | plays it; its bundled `music-to-video` skill cuts to it | AGPL-3.0 |
 | VideoAgent (Light Mode) | its own agent | OpenRouter key | plays it and can listen to it; no beat detection | MIT |
-| Crayotter (optional) | its own agents | Alibaba DashScope key | **not supported** | **non-commercial only** |
 
 HyperFrames and OpenMontage have no model that watches video natively here: Claude Code looks at sampled frames.
 VideoAgent export is fixed at 1280x720 landscape, 24 fps.
+
+Crayotter was dropped: it takes no music, is licensed for non-commercial use only, and its video analysis needs an
+Alibaba DashScope account.
 
 ## Run it
 
@@ -27,10 +29,10 @@ trial/prepare.sh
   and make the brief, cutting on `~/trial/runs/song.json`. The CLI is `~/trial/hf/node_modules/.bin/hyperframes`.
 - **OpenMontage:** open the agent in `~/trial/src/openmontage` (Python: `~/trial/venv-openmontage`) and give it the brief,
   "use only my footage in ~/trial/runs/openmontage/source, no stock, no generated media".
-- **VideoAgent / Crayotter:** these upload your clips to the provider and cost money.
+- **VideoAgent:** this uploads your clips to OpenRouter and costs money.
 
 ```bash
-trial/run_keyed.sh videoagent "<brief>"
+trial/run_videoagent.sh "<brief>"
 ```
 
 ## Brief (identical for all)
@@ -46,14 +48,14 @@ trial/run_keyed.sh videoagent "<brief>"
 
 ## Score (1-5 each)
 
-| | HyperFrames | OpenMontage | VideoAgent | Crayotter |
-|---|---|---|---|---|
-| Picked the best moments | | | | |
-| Has a story or build | | | | |
-| Cuts fit the music | | | | |
-| Technical quality | | | | |
-| Followed feedback | | | | |
-| Would you only tweak it? (yes/no) | | | | |
+| | HyperFrames | OpenMontage | VideoAgent |
+|---|---|---|---|
+| Picked the best moments | | | |
+| Has a story or build | | | |
+| Cuts fit the music | | | |
+| Technical quality | | | |
+| Followed feedback | | | |
+| Would you only tweak it? (yes/no) | | | |
 
 **Decision:** if any tool earns "yes", adopt and improve it. If none does, build only the director layer (footage map +
 music map + planning and review agents) on the best parts, and keep an existing renderer.
