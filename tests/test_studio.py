@@ -112,3 +112,18 @@ def test_final_needs_a_passing_review_of_this_very_film(project):
     review.write_text(json.dumps({"film_sha": cli("sha", project).stdout.strip(), "verdict": "pass"}))
     r = cli("gate", project, "final", "approve", "--by", "client")
     assert r.returncode == 0, r.stderr
+
+
+def test_journal_keeps_checks_gates_notes_and_evidence(project, tmp_path):
+    report = tmp_path / "report.md"
+    report.write_text("what the agent said")
+    cli("check", project, "screenplay")
+    cli("gate", project, "screenplay", "approve", "--by", "client", "--note", "go")
+    r = cli("note", project, "done", "logged 2 clips", "--who", "logger", "--data", '{"tokens": 1200}', "--file", report)
+    assert r.returncode == 0, r.stderr
+    cli("note", project, "done", "logged more", "--who", "logger", "--data", '{"tokens": 300}')
+    assert cli("journal", project).returncode == 0
+    text = (project / "JOURNAL.md").read_text()
+    for part in ("screenplay: ok", "screenplay: approve", "  - go", "logged 2 clips", "tokens 1,500", "report.md"):
+        assert part in text
+    assert len(list((project / "journal").iterdir())) == 1

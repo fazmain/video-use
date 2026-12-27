@@ -4,13 +4,16 @@
   studio.py init   PROJECT --clips DIR --song FILE --brief FILE
   studio.py status PROJECT
   studio.py check  PROJECT STAGE          stages: brief log music screenplay rough final review
+  studio.py note   PROJECT KIND TEXT --who NAME [--data JSON] [--file PATH ...]
+                                          kinds: start done decision problem fix lesson cost human
+  studio.py journal PROJECT               writes JOURNAL.md, the whole production in order
   studio.py sha    PROJECT                fingerprint of the finished film, for the reviewer
   studio.py gate   PROJECT GATE approve|changes --by NAME [--note TEXT]     gates: screenplay rough final
 
 A stage can only pass once everything before it has passed, and an approval is tied to the exact files
-approved: change the screenplay and its approval is void.
+approved: change the screenplay and its approval is void. Every check and gate writes itself into the journal.
 """
-import argparse, hashlib, json, os, re, subprocess, sys, time
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 STAGES = ["brief", "log", "music", "screenplay", "rough", "final", "review"]
@@ -19,6 +22,7 @@ GATES = {"screenplay": ["screenplay/SCREENPLAY.md", "screenplay/shots.json"],
          "rough": ["edit/rough.json", "edit/rough.mp4"],
          "final": ["out/film.mp4"]}
 BEFORE = {"rough": ["screenplay"], "final": ["screenplay", "rough"], "review": ["screenplay", "rough"]}
+KINDS = ["start", "done", "decision", "problem", "fix", "lesson", "cost", "human"]
 TAIL = 0.15  # seconds a film may differ from its timeline
 
 
@@ -66,6 +70,14 @@ def state(root):
 def approved(root, gate):
     g = state(root)["gates"].get(gate)
     return bool(g and g["decision"] == "approve" and g["sha"] == digest(root, GATES[gate]))
+
+
+def record(root, kind, who, text, **extra):
+    """Append one event. Events are never edited or removed."""
+    e = {"at": extra.pop("at", None) or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "kind": kind, "who": who, "text": text}
+    e.update({k: v for k, v in extra.items() if v})
+    with (root / "journal.jsonl").open("a") as f:
+        f.write(json.dumps(e, ensure_ascii=False) + "\n")
 
 
 def clips(root):
@@ -288,11 +300,14 @@ def cmd_init(a):
     (root / "music" / ("source" + Path(a.song).suffix)).symlink_to(Path(a.song).resolve())
     (root / "BRIEF.md").write_text(Path(a.brief).read_text())
     (root / "state.json").write_text(json.dumps({"gates": {}, "history": []}, indent=1))
+    record(root, "start", "studio", f"project opened with {len(rows) - 1} clips")
     print(f"{len(rows) - 1} clips ready in {root}")
 
 
 def cmd_check(a):
-    errors, notes = check(Path(a.project), a.stage)
+    root = Path(a.project)
+    errors, notes = check(root, a.stage)
+    record(root, "check", "studio", f"{a.stage}: {'not ready' if errors else 'ok'}", notes=notes, errors=errors[:10])
     for n in notes:
         print("note:", n)
     for e in errors[:40]:
@@ -320,7 +335,44 @@ def cmd_gate(a):
     tmp = root / "state.json.tmp"
     tmp.write_text(json.dumps(st, indent=1))
     os.replace(tmp, root / "state.json")
+    record(root, "gate", a.by, f"{a.gate}: {a.decision}", note=a.note, sha=sha[:12])
     print(f"{a.gate}: {a.decision} by {a.by}")
+
+
+def cmd_note(a):
+    root = Path(a.project)
+    kept = []
+    for f in a.file:  # keep the evidence with the entry: briefs given to agents, their reports, stills
+        src = Path(f)
+        dst = root / "journal" / f"{time.strftime('%m%d-%H%M%S', time.gmtime())}-{src.name}"
+        dst.parent.mkdir(exist_ok=True)
+        shutil.copy2(src, dst)
+        kept.append(str(dst.relative_to(root)))
+    record(root, a.kind, a.who, a.text, at=a.at, data=json.loads(a.data) if a.data else None, files=kept)
+
+
+def cmd_journal(a):
+    root = Path(a.project)
+    events = sorted((json.loads(x) for x in (root / "journal.jsonl").read_text().splitlines()), key=lambda e: e["at"])
+    total = {}
+    for e in events:
+        for k, v in (e.get("data") or {}).items():
+            if isinstance(v, (int, float)):
+                total[k] = total.get(k, 0) + v
+    out = ["# Production journal", "", "Totals: " + (", ".join(f"{k} {v:,}" for k, v in total.items()) or "none recorded"), ""]
+    day = None
+    for e in events:
+        if e["at"][:10] != day:
+            day = e["at"][:10]
+            out += [f"## {day} (UTC)", ""]
+        extra = [e["note"]] if e.get("note") else []
+        extra += [f"FAIL: {x}" for x in e.get("errors", [])] + e.get("notes", [])
+        extra += [", ".join(f"{k} {v:,}" if isinstance(v, (int, float)) else f"{k} {v}" for k, v in e["data"].items())] if e.get("data") else []
+        extra += [f"kept: {x}" for x in e.get("files", [])]
+        out.append(f"- **{e['at'][11:16]} {e['kind']}** ({e['who']}) {e['text']}")
+        out += [f"  - {x}" for x in extra]
+    (root / "JOURNAL.md").write_text("\n".join(out) + "\n")
+    print(root / "JOURNAL.md")
 
 
 def cmd_status(a):
@@ -342,6 +394,9 @@ def main():
     for o in ("--clips", "--song", "--brief"):
         p.add_argument(o, required=True)
     p = sub.add_parser("status"); p.add_argument("project"); p.set_defaults(f=cmd_status)
+    p = sub.add_parser("note"); p.add_argument("project"); p.add_argument("kind", choices=KINDS); p.add_argument("text"); p.set_defaults(f=cmd_note)
+    p.add_argument("--who", required=True); p.add_argument("--data"); p.add_argument("--file", action="append", default=[]); p.add_argument("--at")
+    p = sub.add_parser("journal"); p.add_argument("project"); p.set_defaults(f=cmd_journal)
     p = sub.add_parser("sha"); p.add_argument("project"); p.set_defaults(f=lambda a: print(digest(Path(a.project), GATES["final"])))
     p = sub.add_parser("check"); p.add_argument("project"); p.add_argument("stage", choices=STAGES); p.set_defaults(f=cmd_check)
     p = sub.add_parser("gate"); p.add_argument("project"); p.add_argument("gate", choices=GATES)

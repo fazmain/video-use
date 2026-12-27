@@ -21,6 +21,15 @@ client's behalf.
 
 Stages 2 and 3 can run together. Everything else waits for the stage above.
 
+## The journal
+Everything that happens goes in `journal.jsonl`, as it happens. Checks and gates write themselves. You add the rest with
+`S note P KIND "TEXT" --who ROLE`:
+- `start` and `done` for every agent run, with `--data '{"tokens": N, "tool_calls": N, "seconds": N}'` and `--file` for its brief and report
+- `decision` with the reason; `problem` and the `fix` that worked; `human` every time a person had to step in, and why
+- `lesson` for anything the next film should do differently. A lesson that would change a role card or a check is worth the most.
+
+`S journal P` turns it into `JOURNAL.md` for people. Write it at every gate and at the end. The aim is fewer `human` lines each film.
+
 ## Rules
 - Start with `S init P --clips DIR --song FILE --brief FILE`.
 - One agent per role. Give each one its role card, the project path and nothing it does not need. The reviewer never
