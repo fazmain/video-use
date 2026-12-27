@@ -1,18 +1,24 @@
 # Trial: which agent editor should replace video-use?
 
-Three tools get the same clips, song and brief. Checked on 2026-12-27, Linux, CPU only.
+Claude Code or Codex does all the planning, watching and editing. No other AI service and no extra API key.
+Two local, open-source toolkits get the same clips, song and brief. Checked on 2026-12-27, Linux, CPU only.
 
-| Tool | Driven by | Needs | Your music | Licence |
-|---|---|---|---|---|
-| HyperFrames | Claude Code / Codex | nothing | beats, downbeats, tempo, sections | Apache-2.0 |
-| OpenMontage | Claude Code / Codex | nothing | plays it; its bundled `music-to-video` skill cuts to it | AGPL-3.0 |
-| VideoAgent (Light Mode) | its own agent | OpenRouter key | plays it and can listen to it; no beat detection | MIT |
+| Toolkit | Your music | Licence |
+|---|---|---|
+| HyperFrames | measures beats, downbeats, tempo, sections | Apache-2.0 |
+| OpenMontage | plays it; its bundled `music-to-video` skill cuts to it | AGPL-3.0 |
 
-HyperFrames and OpenMontage have no model that watches video natively here: Claude Code looks at sampled frames.
-VideoAgent export is fixed at 1280x720 landscape, 24 fps.
+What the agents can take in directly:
 
-Crayotter was dropped: it takes no music, is licensed for non-commercial use only, and its video analysis needs an
-Alibaba DashScope account.
+| | Images | Audio | Video |
+|---|---|---|---|
+| Claude Code (all current Claude models) | yes | no | no |
+| Codex 0.180.0 with GPT-6.3 Astra | yes | yes, per its model list; not tried here | no video tool found |
+| Codex with other models | yes | no | no |
+
+So both see video as timestamped frames. Claude Code works from measured music data (`song.json`), not by listening.
+
+Dropped: VideoAgent (needs OpenRouter) and Crayotter (needs Alibaba DashScope, takes no music, non-commercial licence).
 
 ## Run it
 
@@ -29,11 +35,8 @@ trial/prepare.sh
   and make the brief, cutting on `~/trial/runs/song.json`. The CLI is `~/trial/hf/node_modules/.bin/hyperframes`.
 - **OpenMontage:** open the agent in `~/trial/src/openmontage` (Python: `~/trial/venv-openmontage`) and give it the brief,
   "use only my footage in ~/trial/runs/openmontage/source, no stock, no generated media".
-- **VideoAgent:** this uploads your clips to OpenRouter and costs money.
 
-```bash
-trial/run_videoagent.sh "<brief>"
-```
+Set no provider keys: OpenMontage has optional paid AI services that stay off without them.
 
 ## Brief (identical for all)
 
@@ -43,19 +46,19 @@ trial/run_videoagent.sh "<brief>"
 ## Rules
 
 1. One attempt each, no hints about which shots are good. Then one round of the same feedback to all.
-2. Agents may not see each other's output. Watch the results without knowing which tool made them.
+2. Agents may not see each other's output. Watch the results without knowing what made them.
 3. Record time, cost and every manual rescue. A failed run counts as a result.
 
 ## Score (1-5 each)
 
-| | HyperFrames | OpenMontage | VideoAgent |
-|---|---|---|---|
-| Picked the best moments | | | |
-| Has a story or build | | | |
-| Cuts fit the music | | | |
-| Technical quality | | | |
-| Followed feedback | | | |
-| Would you only tweak it? (yes/no) | | | |
+| | HyperFrames | OpenMontage |
+|---|---|---|
+| Picked the best moments | | |
+| Has a story or build | | |
+| Cuts fit the music | | |
+| Technical quality | | |
+| Followed feedback | | |
+| Would you only tweak it? (yes/no) | | |
 
 **Decision:** if any tool earns "yes", adopt and improve it. If none does, build only the director layer (footage map +
 music map + planning and review agents) on the best parts, and keep an existing renderer.
