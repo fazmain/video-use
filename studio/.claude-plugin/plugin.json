@@ -1,6 +1,6 @@
 {
   "name": "studio",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "A film crew of agents: give it clips, a song and a sentence, approve the screenplay, the rough cut and the film. Local open-source tools only.",
   "author": {
     "name": "fazmain"

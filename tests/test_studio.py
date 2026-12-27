@@ -275,3 +275,14 @@ def test_missing_credits_are_mentioned(project):
     assert "CREDITS.txt" in cli("check", project, "final").stdout
     (project / "out/CREDITS.txt").write_text("Music: someone")
     assert "CREDITS.txt" not in cli("check", project, "final").stdout
+
+
+def test_a_source_edge_inside_the_frame_is_found(tmp_path):
+    def film(name, *drawn):
+        ff("-f", "lavfi", "-i", "color=black:s=1920x1080:r=30:d=1", "-vf", ",".join(drawn), "-pix_fmt", "yuv420p", tmp_path / name)
+        return studio.cut_edges(tmp_path / name)
+    arm = "drawbox=x=900:y={}:w=60:h=700:color=white:t=fill"
+    assert "28 px inside the top" in film("cut.mp4", arm.format(30))[0]
+    assert not film("leaves_the_frame.mp4", arm.format(0))
+    assert not film("in_the_middle.mp4", arm.format(200))
+    assert not film("round.mp4", "geq=lum='255*lt(hypot(X-960,Y-560),520)':cb=128:cr=128")

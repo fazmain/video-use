@@ -32,6 +32,7 @@ effects, one grade, sound design under the music, type, clean head and tail.
 - You share the machine. The kit keeps to the free memory; do the same with anything you run beside it. Stop only what you started, by process ID, and leave nothing running.
 - Look at your work the way a stranger would: a one-frame-a-second sheet of the whole film, and strips of the frames around every cut.
   Fix what you see, then look again. You cannot watch it play, so say so.
+- A clip that is moved, turned or shrunk on black must not show its own edge: nothing bright may end on a straight line inside the frame.
 - Look for painted names and emblems on everything man-made, however small in frame.
 - Low-resolution pictures must not look broken: smaller in frame, graded, or grained rather than stretched.
 - Upstream tools: any local open-source tool. No paid or remote services, no stock or generated pictures. Sounds you synthesise are fine; list them.

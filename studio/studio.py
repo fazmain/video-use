@@ -224,6 +224,39 @@ def missed_moments(frames, fps, sections):
     return out
 
 
+def bare_edge(f, w, h, dark=18, bright=55, deep=22):
+    """The side of a grey picture where bright things stop on a straight line with only black beyond it: a source's own edge, not the frame's."""
+    for side in ("top", "bottom", "left", "right"):
+        def line(k):
+            return {"top": f[k * w:(k + 1) * w], "bottom": f[(h - 1 - k) * w:(h - k) * w], "left": f[k::w], "right": f[w - 1 - k::w]}[side]
+        k = next((k for k in range(deep) if max(line(k)) > dark), 0)
+        if k < 2:
+            continue
+        first, further = (sum(v >= bright for v in line(k + n)) for n in (1, 5))
+        if first >= 8 and first >= .75 * further:      # grown shapes start narrow; a cut one is as wide at its edge as behind it
+            return side, k
+    return None
+
+
+def cut_edges(path, w=480, h=270, fps=10):
+    """Stretches of a film where the edge of the source footage shows inside the frame."""
+    out, now = [], None
+    p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-threads", "2", "-i", str(path), "-vf",
+                          f"fps={fps},scale={w}:{h}:flags=area,format=gray", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    i = 0
+    while len(f := p.stdout.read(w * h)) == w * h:
+        hit = bare_edge(f, w, h)
+        if hit and now and now[0] == hit[0] and i - now[2] <= 2:
+            now[2:] = [i, max(now[3], hit[1])]
+        elif hit:
+            now = [hit[0], i, i, hit[1]]
+            out.append(now)
+        i += 1
+    p.wait()
+    return [f"{a / fps:.1f}-{b / fps:.1f} s: bright things stop on a straight line up to {k * 1080 // h} px inside the {side} of the frame; "
+            "does the source's own edge show?" for side, a, b, k in out if b - a >= 2]
+
+
 def check_shots(shots, clip_len, total, motifs=()):
     """The rules every cut list must obey. Returns (errors, stats)."""
     err, pieces, blocks = [], {}, {}
@@ -304,7 +337,7 @@ def check_film(path, total, errors, notes, full, sections=()):
     for a in re.findall(r"freeze_start: ([\d.]+)", r):
         notes.append(f"picture frozen from {float(a):.2f} s: is it intended?")
     frames = thumbs(path, 30)
-    notes += [f"LOOK: {m}" for m in missed_moments(frames, 30, sections)]
+    notes += [f"LOOK: {m}" for m in missed_moments(frames, 30, sections) + cut_edges(path)]
     for t in flashes(frames, 30):
         (errors if full else notes).append(f"flashing around {t} s: more than three flashes in a second can trigger seizures")
     loud = re.findall(r"I:\s+(-?[\d.]+) LUFS", r)
