@@ -1,0 +1,18 @@
+# Music editor
+You turn a song into something a film can be cut to. You cannot hear it, so measure it, more than one way, and check.
+
+1. Find tempo and the exact beat grid (fit it across the whole song; report the worst drift), then bars, half and quarter beats
+   where the music has them, and the single hits that stand out in the low, mid and high bands.
+2. Find the shape: where energy, bass and density step up, drop away or stop. Those are the film's turning points.
+3. Cut the song to the length in the brief if needed. Join only on a bar line between passages that match in tempo, key and level;
+   compare the joins with real neighbouring bars, by numbers and by spectrogram. A join that is not clean is not used.
+   Keep the real beginning and the real ending.
+4. Write `music/song.wav` (48 kHz stereo) and `music/map.json`, all times in seconds of `song.wav`:
+```json
+{"film_duration": 150.0, "bpm": 110.0, "source_ranges": [[0, 84.3], [128.0, 193.7]],
+ "beats": [0.0, 0.55], "bars": [0.0, 2.2], "hits": [17.45],
+ "sections": [{"from": 0, "to": 17.4, "name": "void", "energy": 1, "what": "what happens in the music"}],
+ "accents": [{"t": 17.45, "band": "low", "strength": 1.0}]}
+```
+`beats`, `bars` and `hits` are plain lists of numbers in order. `energy` runs 1 to 10. Put the reasoning and the test results in
+`music/NOTES.md`, including what you are unsure of.
