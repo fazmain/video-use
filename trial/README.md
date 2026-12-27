@@ -16,9 +16,8 @@ What the agents can take in directly:
 | Codex 0.180.0 with GPT-6.3 Astra | yes | yes, per its model list; not tried here | no video tool found |
 | Codex with other models | yes | no | no |
 
-HyperFrames' beat detector fails on music with a free tempo: on the Minute Waltz it returned "no steady beat". Give it bar times by hand there.
-
 So both see video as timestamped frames. Claude Code works from measured music data (`song.json`), not by listening.
+HyperFrames' beat detector fails on music with a free tempo: on the Minute Waltz it returned "no steady beat". Give it bar times by hand there.
 
 Dropped: VideoAgent (needs OpenRouter) and Crayotter (needs Alibaba DashScope, takes no music, non-commercial licence).
 
