@@ -1,7 +1,9 @@
 """Subtitles, burnt into the picture from a plain .srt, so that anyone can change a word: only the segments whose words changed are rendered again.
 
-film.json: "words": {"file": "edit/subtitles.srt", "size": 48, "y": 0.88, "font": "/path/to/Font.otf", "fade": 0.18}     all but the file are optional
+film.json: "words": {"file": "edit/subtitles.srt", "size": 48, "y": 0.88, "font": "/path/to/Font.otf", "fade": 0.18,
+                     "dark": [[21.9, 26.3]]}     all but the file are optional
 size is the height of the letters' line in 1080 terms, y the middle of the block. Break lines in the .srt where they read best: two at most.
+Between the times in "dark" the letters are dark: for snow, paper and white screens.
 Leave "words" out of film.json for a film without subtitles.
 """
 import functools
@@ -65,6 +67,7 @@ class Words:
                 fade = self.how.get("fade", .18)
                 k = min(1., (t - a) / fade, (b - t) / fade) if fade else 1.
                 ink, dark = self.plate(text)
-                f = f * (1 - dark * k)
-                f = f + (np.array([238, 243, 245], np.float32) - f) * ink * k * .96
+                night = any(p <= (a + b) / 2 < q for p, q in self.how.get("dark", []))
+                f = f + (np.array([225, 240, 248], np.float32) - f) * dark * k * .55 if night else f * (1 - dark * k)
+                f = f + (np.array([26, 34, 44] if night else [238, 243, 245], np.float32) - f) * ink * k * .96
         return f

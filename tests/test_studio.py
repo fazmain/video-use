@@ -481,3 +481,14 @@ def test_subtitles_are_burnt_in_checked_and_redone_alone(tmp_path):
     srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nThis is far too much to read in one second flat\n\n2\n00:00:01,500 --> 00:00:09,000\nx\n")
     studio.check_words(srt, 8, errors, notes)
     assert len(errors) == 2
+
+
+def test_dark_subtitles_on_white(tmp_path, monkeypatch):
+    pytest.importorskip("cv2")
+    np = pytest.importorskip("numpy")
+    monkeypatch.syspath_prepend(str(Path(studio.__file__).parent / "kit"))
+    from words import Words
+    (tmp_path / "w.srt").write_text("1\n00:00:00,000 --> 00:00:02,000\nSnow\n\n2\n00:00:03,000 --> 00:00:05,000\nNight\n")
+    w = Words({"fps": 5, "words": {"file": "w.srt", "size": 200, "dark": [[0, 2]]}}, tmp_path, 180, 320)
+    white, black = np.full((180, 320, 3), 235, np.float32), np.zeros((180, 320, 3), np.float32)
+    assert w.draw(white, 5).min() < 60 and w.draw(black, 20).max() > 200

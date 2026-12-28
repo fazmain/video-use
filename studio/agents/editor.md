@@ -25,7 +25,8 @@ your own get clips through `load` or `Src`, never from ffmpeg directly, or their
 
 **Subtitles**, if the film has them, live in `edit/subtitles.srt`: at most two lines, about 40 characters each, under 20 characters a second. Name the file in
 `film.json` as `"words": {"file": "edit/subtitles.srt", "size": 46, "y": 0.885}` and the renderer burns them in, over the grain; a changed word redoes only its own
-segment. They need a dark, quiet place to stand: look at each one over its real picture, and darken the picture under it rather than boxing the words.
+segment. They need a quiet place to stand: look at each one over its real picture. Darken a busy picture softly under it rather than boxing the words, and on
+snow or a white screen make the letters dark instead (`"dark": [[21.9, 26.3]]`): shade on a bright picture looks like dirt.
 Deliver the same file as `out/film.srt`.
 
 **Rough cut** (`edit/rough.json`, `edit/rough.mp4`, 960x540 is enough): every shot in place, in time, with the real transitions at
