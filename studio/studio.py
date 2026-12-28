@@ -99,6 +99,8 @@ def recorded_as(path, info):
         tone += [max(p) - min(p) for p in px]
     if not lum:
         return "sdr"
+    if sum(tone) / len(tone) < 2.5:                                     # black and white: no log curve does that
+        return "sdr"
     lum.sort()
     low, high = lum[len(lum) // 50], lum[-1 - len(lum) // 50]
     return "sdr?" if low > 28 and high < 205 and sum(tone) / len(tone) < 32 else "sdr"      # nothing dark, nothing bright, little colour
@@ -389,6 +391,20 @@ def on_music(shots, music):
     return sum(min(abs(c - m) for m in marks) <= 0.05 for c in cuts) / len(cuts)
 
 
+def measured(root, path, total, errors, notes, full, sections, shots, motifs=()):
+    """check_film, and the search for lookalikes in a finished film. Playing a film takes a minute, so the answer is kept for as long as nothing changes."""
+    book = root / ".measured.json"
+    key = hashlib.sha256(json.dumps([total, full, sections, shots, list(motifs)]).encode() + path.read_bytes() + Path(__file__).read_bytes()).hexdigest()
+    old = json.loads(book.read_text()) if book.is_file() else {}
+    if key not in old:
+        e, n = [], []
+        check_film(path, total, e, n, full, sections, shots)
+        old = dict(list(old.items())[-3:]) | {key: [e, n + (lookalikes(path, shots, motifs) if full else [])]}
+        book.write_text(json.dumps(old))
+    errors += old[key][0]
+    notes += old[key][1]
+
+
 def check_film(path, total, errors, notes, full, sections=(), shots=()):
     info = probe(path)
     if not info:
@@ -513,6 +529,8 @@ def check_voice(root, shots, total, errors, notes, stage):
         else:
             over = mix["voice_over_the_rest_db"]
             notes.append(f"the voice is {min(over):.0f} to {max(over):.0f} dB over music and effects")
+            if mix.get("faint"):
+                notes.append(f"LOOK: the music can hardly be heard in the pauses at {', '.join(mix['faint'])} s")
             if min(over) < 9:
                 notes.append(f"LOOK: line {lines[over.index(min(over))]['n']} is hard to hear over the music")
 
@@ -653,7 +671,8 @@ def check(root, stage, measure=True):
     if not e:
         check_joins(shots, clip_len, errors, notes)
         check_voice(root, shots, total, errors, notes, stage)
-    check_colour(root, shots, errors, notes)
+    if stage != "screenplay":
+        check_colour(root, shots, errors, notes)
     words = root / "edit" / "subtitles.srt"
     if words.is_file() and stage != "screenplay":
         check_words(words, total, errors, notes)
@@ -664,14 +683,13 @@ def check(root, stage, measure=True):
         if not film.is_file():
             errors.append("missing edit/rough.mp4")
         elif measure:
-            check_film(film, total, errors, notes, full=False, sections=music.get("sections", []), shots=shots)
+            measured(root, film, total, errors, notes, False, music.get("sections", []), shots)
     if stage in ("final", "review"):
         film = root / "out" / "film.mp4"
         if not film.is_file():
             errors.append("missing out/film.mp4")
         elif measure:
-            check_film(film, total, errors, notes, full=True, sections=music.get("sections", []), shots=shots)
-            notes += lookalikes(film, shots, motifs)
+            measured(root, film, total, errors, notes, True, music.get("sections", []), shots, motifs)
         if not (root / "out" / "CREDITS.txt").is_file():
             notes.append("no out/CREDITS.txt: must anyone be credited, for the music or the pictures?")
     if stage == "review":
@@ -871,8 +889,8 @@ def cmd_sheet(a):
     cols = 6
     rows = -(-a.count // cols)
     p = run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(t0), "-t", str(t1 - t0), "-i", os.path.abspath(a.film), "-vf",
-             right + f"fps={a.count / (t1 - t0)},scale=400:-2,tile={cols}x{rows}:padding=4", "-frames:v", "1", "-q:v", "3", os.path.abspath(a.out)], where)
-    sys.exit(p.stderr) if p.returncode else print(f"{a.out}: {t0:.2f}-{t1:.2f} s, one frame every {(t1 - t0) / a.count:.2f} s, left to right")
+             right + f"fps={a.count / (t1 - t0)}:round=up,scale=400:-2,tile={cols}x{rows}:padding=4", "-frames:v", "1", "-q:v", "3", os.path.abspath(a.out)], where)
+    sys.exit(p.stderr) if p.returncode else print(f"{a.out}: {t0:.2f}-{t1:.2f} s, one frame every {(t1 - t0) / a.count:.2f} s, the first at {t0:.2f}, left to right")
 
 
 def cmd_check(a):
@@ -885,7 +903,8 @@ def cmd_check(a):
         print("FAIL:", e)
     if len(errors) > 40:
         print(f"FAIL: ...and {len(errors) - 40} more")
-    print(f"{a.stage}: {'not ready' if errors else 'ok'}")
+    waiting = errors and all(e.startswith("the client has not approved") for e in errors)
+    print(f"{a.stage}: " + ("nothing left to do for the crew; waiting for the client" if waiting else "not ready" if errors else "ok"))
     sys.exit(bool(errors))
 
 

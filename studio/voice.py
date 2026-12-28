@@ -64,15 +64,17 @@ def hear(recording, book, language, model):
 
 
 def read_script(text):
-    """[(line, starts a new part)]: one line for each sentence; an empty row in the script starts a new part"""
-    out = []
+    """[(line, starts a new part, [words before a break])]: one line for each sentence; an empty row in the script starts a new part.
+    A | in the script is not spoken: a new subtitle starts there, and nothing is put together across it."""
+    out, text = [], re.sub(r"[ \t]*\|[ \t]*", "\0 ", text)
     for part in re.split(r"\n\s*\n", text.replace("\r", "").strip()):
         first = True
         for row in part.split("\n"):
             # a full stop ends a sentence, but not in "2 a.m., and" or "Dr. Who"
-            for s in re.split(r"(?<=[.!?…])[\"”’)]*\s+(?=[\"“‘(]*[A-Z0-9])", row.strip()):
+            for s in re.sub(r"([.!?…][\"”’)\0]*)\s+(?=[\"“‘(]*[A-Z0-9])", r"\1\n", row.strip()).split("\n"):
                 if bare(s):
-                    out.append((s.strip(), first))
+                    words = [w for w in s.split() if bare(w)]
+                    out.append((s.replace("\0", "").strip(), first, [k for k, w in enumerate(words, 1) if "\0" in w]))
                     first = False
     return out
 
@@ -213,7 +215,8 @@ def polished(root, book):
     done.write_text(json.dumps({"of": mark} | told, indent=1))
     was, now = told["noise_under_voice_db"]
     print(f"polished: noise {was} -> {now} dB under the voice; pitch moved by {told['pitch'].get('moved_mean', 0)} semitones on average, "
-          f"{told['pitch'].get('moved_most', 0)} at most; hear voice/before-after.wav")
+          f"{told['pitch'].get('moved_most', 0)} at most"
+          f"{' (line ' + str(book['lines'][told['pitch']['most_in']]['n']) + ')' if told['pitch'].get('moved_most') else ''}; hear voice/before-after.wav")
 
 
 def loudness(path):
@@ -278,23 +281,30 @@ def rows(words, width):
     return " ".join(words[:k]) + "\n" + " ".join(words[k:])
 
 
+def pieces(words, width):
+    parts = []
+    while len(" ".join(w[0] for w in words)) > 2 * width:
+        total = len(" ".join(w[0] for w in words))
+        best = min(range(1, len(words)), key=lambda k: abs(len(" ".join(w[0] for w in words[:k])) - total / 2)
+                   - (18 if words[k - 1][0][-1] in ",;:.!?—" else 0) - 60 * min(words[k][1] - words[k - 1][2], .4))
+        parts, words = parts + [words[:best]], words[best:]
+    return [[p[0][1], p[-1][2], rows([w[0] for w in p], width)] for p in parts + [words] if p]
+
+
 def subtitles(lines, width=34):
     """[(from, to, text)]: a line is one subtitle; a long one is split at a comma or a pause, never in the middle of a run of words"""
-    out = []
+    out, fixed = [], set()                                                                         # fixed: subtitles that end where the script says so
     for s in lines:
-        words, parts = s["film"], []
-        while len(" ".join(w[0] for w in words)) > 2 * width:
-            total = len(" ".join(w[0] for w in words))
-            best = min(range(1, len(words)), key=lambda k: abs(len(" ".join(w[0] for w in words[:k])) - total / 2)
-                       - (18 if words[k - 1][0][-1] in ",;:.!?—" else 0) - 60 * min(words[k][1] - words[k - 1][2], .4))
-            parts, words = parts + [words[:best]], words[best:]
-        out += [[p[0][1], p[-1][2], rows([w[0] for w in p], width)] for p in parts + [words]]
+        for a, b in zip([0] + s.get("breaks", []), s.get("breaks", []) + [None]):
+            out += pieces(s["film"][a:b], width)
+            if b:
+                fixed.add(len(out) - 1)
     for k, s in enumerate(out):
         room = out[k + 1][0] if k + 1 < len(out) else 1e9
         s[1] = min(max(s[1] + .25, s[0] + max(1., len(s[2]) / 17)), room - .06)                    # stay long enough to be read
     joined = []
-    for s in out:                                                                                  # two quick short lines share one subtitle
-        if joined and (joined[-1][1] - joined[-1][0] < .95 or s[1] - s[0] < .95) and "\n" not in joined[-1][2] + s[2] and s[0] - joined[-1][1] < .35:
+    for k, s in enumerate(out):                                                                                  # two quick short lines share one subtitle
+        if joined and k - 1 not in fixed and (joined[-1][1] - joined[-1][0] < .95 or s[1] - s[0] < .95) and "\n" not in joined[-1][2] + s[2] and s[0] - joined[-1][1] < .35:
             joined[-1] = [joined[-1][0], s[1], joined[-1][2] + "\n" + s[2]]
         else:
             joined.append(s)
@@ -371,7 +381,8 @@ def main():
         text = " ".join(w[0] for w in words)
         print("no script given: the words as they were heard are the script. Read voice/script.txt, correct it and run this again")
     script.write_text(text)
-    wanted = read_script(text)
+    script_lines = read_script(text)
+    wanted = [s[:2] for s in script_lines]
     chosen = whole(choose(wanted, words), wanted, words)
     x = sound(a.recording, 16000)
     db = levels(x, 16000)
@@ -384,7 +395,7 @@ def main():
         left, right = between(db, words[i - 1], words[i]) if i else 0, between(db, words[j - 1], words[j]) if j < len(words) else len(x) / 16000
         t0, t1 = edges(db, words[i][1], words[j - 1][2], left, right)
         run = bool(lines) and i == lines[-1]["last"] and n == lines[-1]["n"] + 1       # said in one go with the line before
-        lines.append({"n": n, "text": line, "part": part, "from": round(t0, 3), "to": round(t1, 3), "run": run, "last": j,
+        lines.append({"n": n, "text": line, "part": part, "breaks": script_lines[n - 1][2], "from": round(t0, 3), "to": round(t1, 3), "run": run, "last": j,
                       "pads": [round(min(PADS[0], t0 - left), 3), round(min(PADS[1], right - t1), 3)],
                       "words": word_times(line, words[i:j], t0, t1)})
         used |= set(range(i, j))

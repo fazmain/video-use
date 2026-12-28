@@ -5,11 +5,13 @@
   dissolve  one picture fades into the other, mixed as light mixes, so it does not turn grey in the middle. Time passing, memory
   light     the first burns out into white from its bright places; the light draws back into the bright places of the second. "colour": [b, g, r]
   dark      the same with shadow: the first goes out from its dark places, the second comes up out of its own
-  bright    the second shows first in the bright places of the first, then everywhere. "dark_first": true turns it round
+  bright    the second shows first in the bright places of the first, then everywhere. "dark_first": true turns it round.
+            "soft": 30 is how far small dark things (a match head in its flame) are overlooked
   whip      the camera swings away and arrives somewhere else. "way": left, right, up or down: the way the picture moves; follow the movement in the shots
   push      the camera goes through a point of the first into the second. "at": [x, y]
   match     a thing in the first becomes a thing in the second: "a": [x, y, size], "b": [x, y, size], centre and width as fractions of the frame.
             Both pictures are moved so that the two lie on top of each other while one fades into the other
+  own       a join you build yourself; say what it is in "how". Until your scene draws it, it plays as a dissolve
 
 Both shots run on under a join: half its length before "in" and after "out" is seen too. Look at that footage (`S sheet FILM OUT.jpg --every`).
 A scene of your own can use them:  picture(SHOTS, i, draw)  with draw(shot, i) giving a shot's picture at film frame i, also a little outside its slot;
@@ -48,7 +50,7 @@ def dissolve(a, b, u, j, n):
 
 def light(a, b, u, j, n):
     c = j.get("colour", LIGHT)
-    return flood(a, 1 - u / .45, c) if u < .45 else flood(b, (u - .5) / .5, c) if u > .5 else np.zeros_like(a) + np.array(c, np.float32)
+    return flood(a, 1 - u / .5, c) if u < .5 else flood(b, (u - .5) / .5, c)
 
 
 def dark(a, b, u, j, n):
@@ -56,7 +58,7 @@ def dark(a, b, u, j, n):
 
 
 def through_bright(a, b, u, j, n):
-    m = bright(a, 14)
+    m = bright(a, j.get("soft", 30))
     lo, hi = np.percentile(m, (2, 98))
     m = np.clip((m - lo) / max(hi - lo, .05), 0, 1)
     m = 1 - m if j.get("dark_first") else m
@@ -115,7 +117,7 @@ def match(a, b, u, j, n, back=False):
     return dissolve(moved(a, ax, ay, x, y, w / aw, True), moved(b, bx, by, x, y, w / bw, True), (u - .42) / .5, j, n)
 
 
-KINDS = {"dissolve": dissolve, "light": light, "dark": dark, "bright": through_bright, "whip": whip, "push": push, "match": match}
+KINDS = {"dissolve": dissolve, "light": light, "dark": dark, "bright": through_bright, "whip": whip, "push": push, "match": match, "own": dissolve}
 
 
 def join_at(shots, i):

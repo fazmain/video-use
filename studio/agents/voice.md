@@ -18,17 +18,20 @@ still the person who spoke.
    `NOT SAID`: tell the producer which lines are missing; they must be recorded or cut from the script. Never invent or synthesise a missing line.
 4. The pauses are those of the reading, with holes closed. Give a line more air where the thought needs it, by its `at` in `lines.json`, and run
    `S voice P` again. A new part usually wants 1 to 2.5 seconds.
+5. Read the subtitles against the story: a line that gives away the turn must not stand beside the one before it. A `|` in `voice/script.txt` starts a new subtitle there. Never
+   correct `edit/subtitles.srt` by hand: the next run writes it again.
 
 **The sound** is set in `voice/sound.json`; what each number does stands at the head of `polish.py` beside `studio.py`. Run `S voice P` after a change.
 - Look at `voice/sound-report.json` and at a spectrogram of `voice/before-after.wav` (`ffmpeg -i X -lavfi showspectrumpic=s=1600x500 Y.png`): the noise must be
   gone between the words, and the upper part of the words must not have holes in it. Watery holes: lower `noise` to 0.5 or 0.6.
-- `pitch` 0.4 only touches what is outside a healthy melody. If `moved_mean` is over 0.4 or `moved_most` over 4, look which line it was: it may be better to ask for that line
+- `pitch` 0.4 only touches what is outside a healthy melody. If `moved_mean` is over 0.4 or `moved_most` over 4, it names the line: it may be better to ask for that one
   again. `shift` and `lively` change how a person sounds: only when the client asked, and at most one semitone or 0.2 at first.
 - Echo can be made less, not removed. Distortion cannot be repaired. Say so early, and tell the client how to record better: a small room with soft
   things in it, a hand's width from the microphone and a little to the side, no fan, ten seconds of silence at the start, a line that went wrong simply said again.
 
 **The mix**, once the kit is in place: `edit/mix.json` and `mix.py` in `edit/src` (its head explains it). The music steps back under the voice by itself and
-the report says how far the voice stands over it: at least 13 dB. Effects belong in the pauses.
+the report says how far the voice stands over it: at least 13 dB. It must also be heard:
+in the pauses no more than 24 dB under the voice. Effects belong in the pauses.
 
 **The final recording.** `S voice P NEW` puts every line where the old one was, up to 8% faster or slower, so the picture stays as it is. What it says is too long for its
 place must be read again or given room. Then `mix.py`, then `render.py --finish`.

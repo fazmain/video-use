@@ -136,8 +136,8 @@ def tune(x, lines, amount, shift=0, lively=1):
     f = track(parselmouth.Sound(whole, SR).to_pitch_ac(pitch_floor=low, pitch_ceiling=high))
     if len(f) < 20:
         return x, {}
-    middle, y, moved = float(np.median(f)), x.copy(), []
-    for a, b in lines:
+    middle, y, moved, where = float(np.median(f)), x.copy(), [], []
+    for number, (a, b) in enumerate(lines):
         p, q = max(int((a - .05) * SR), 0), min(int((b + .05) * SR), len(x))
         part = parselmouth.Sound(x[p:q], SR)
         if part.duration < 3.2 / low:
@@ -161,8 +161,10 @@ def tune(x, lines, amount, shift=0, lively=1):
         edge = np.minimum(np.minimum(np.arange(q - p), np.arange(q - p)[::-1]) / (.02 * SR), 1)
         y[p:q] = x[p:q] * (1 - edge) + new * edge
         moved.append(np.abs(move - shift))
+        where.append(number)
     done = np.concatenate(moved) if moved else np.zeros(1)
-    return y, {"middle_hz": round(middle), "range_hz": [round(low), round(high)], "moved_mean": round(float(done.mean()), 2), "moved_most": round(float(done.max()), 2)}
+    return y, {"middle_hz": round(middle), "range_hz": [round(low), round(high)], "moved_mean": round(float(done.mean()), 2), "moved_most": round(float(done.max()), 2),
+               "most_in": where[int(np.argmax([m.max() for m in moved]))] if moved else None}
 
 
 # --- tone and level ---------------------------------------------------------------------------------------------------

@@ -543,7 +543,7 @@ for k in joins.KINDS:
         res[k + way] = [d(f[40], a), d(f[45], a), d(f[74], b), d(f[79], b), max(d(f[i], f[i + 1]) for i in range(40, 79)), len(joins.shots_at(shots, 60)), len(joins.shots_at(shots, 44))]
 print(json.dumps(res))
 """)
-    assert len(out) == 10
+    assert len(out) == 11
     for k, (a0, a1, b1, b0, step, during, before) in out.items():
         assert a0 == b0 == 0 and a1 < 6 and b1 < 6, (k, a1, b1)
         assert step < 60, (k, step)      # no jump anywhere on the way
@@ -779,3 +779,72 @@ def test_every_role_is_on_the_line_and_every_command_in_the_books_exists():
     commands = set(re.findall(r'add_parser\("(\w+)"\)', TOOL.read_text()))
     for f in [here / "PIPELINE.md", *(here / "agents").glob("*.md")]:
         assert set(re.findall(r"`S (\w+)", f.read_text())) <= commands, f.name
+
+
+def test_the_script_can_say_where_a_subtitle_ends(monkeypatch):
+    polisher(monkeypatch)
+    import voice
+    script = voice.read_script("Before I am excited about it, | I check. | So I stop. |\n\nThe end.")
+    assert [(s[0], s[1]) for s in script] == [("Before I am excited about it, I check.", True), ("So I stop.", False), ("The end.", True)]
+    assert [x[0] for x in voice.read_script('They said "Yes." Then no.')] == ['They said "Yes."', "Then no."]
+    t, lines = 0., []
+    for text, _, breaks in script:
+        words = []
+        for w in text.split():
+            words.append([w, t, t + .15])
+            t += .16
+        lines.append({"film": words, "breaks": breaks})
+    assert [s[2] for s in voice.subtitles(lines)] == ["Before I am excited about it,", "I check.", "So I stop.", "The end."]
+
+
+def test_a_join_of_ones_own_is_checked_for_footage_too():
+    s = [shot(1, 0, 2, "a.mp4", 0, 2), shot(2, 2, 4, "b.mp4", 0.1, 2.1)]
+    s[1]["transition_in"] = {"kind": "own", "how": "the lamp becomes the moon", "length": 1}
+    err, notes = [], []
+    studio.check_joins(s, LEN, err, notes)
+    assert not err and any("no footage left" in n for n in notes)
+
+
+def test_a_film_is_played_once_and_the_crew_hears_when_it_is_done(project, monkeypatch):
+    plays = []
+    monkeypatch.setattr(studio, "check_film", lambda path, total, e, n, *a: plays.append(path) or n.append("seen"))
+    monkeypatch.setattr(studio, "lookalikes", lambda *a: [])
+    for _ in range(2):
+        assert "seen" in studio.check(project, "final")[1]
+    assert len(plays) == 1
+    with open(project / "out/film.mp4", "ab") as f:
+        f.write(b"x")
+    studio.check(project, "final")
+    assert len(plays) == 2
+    assert "waiting for the client" in cli("check", project, "rough").stdout
+
+
+def test_a_sheet_shows_the_moments_it_names(tmp_path):
+    cv2 = pytest.importorskip("cv2")
+    ff("-f", "lavfi", "-i", "color=black:s=320x180:r=30:d=6,geq=lum='16+30*floor(T)':cb=128:cr=128", tmp_path / "f.mp4")
+    out = cli("sheet", tmp_path / "f.mp4", tmp_path / "s.jpg", "--count", 6).stdout
+    assert "the first at 0.00" in out
+    g = cv2.imread(str(tmp_path / "s.jpg"), 0)
+    shade = [int(g[g.shape[0] // 2, int((k + .5) * g.shape[1] / 6)]) for k in range(6)]
+    assert shade[0] < 5 and all(25 < b - a < 45 for a, b in zip(shade, shade[1:])), shade
+
+
+def test_black_and_white_film_is_not_taken_for_log(tmp_path):
+    ff("-f", "lavfi", "-i", "color=0x707070:s=320x180:r=10:d=1,noise=alls=30", "-vf", "hue=s=0", tmp_path / "a.mp4")
+    assert studio.recorded_as(tmp_path / "a.mp4", studio.probe(tmp_path / "a.mp4")) == "sdr"
+
+
+def test_letters_are_typed_and_taken_away(tmp_path):
+    pytest.importorskip("PIL")
+    env = film_project(tmp_path, {}, [])
+    env["FILM_H"] = "180"
+    out = kit(tmp_path, env, """
+import json, numpy as np, letters as l
+from core import H, W
+f = np.zeros((H, W, 3), np.float32)
+g = l.cursor(l.put(f, "Hello", .3, .5, 200, "DejaVu Sans", glow=.1), .8, .5, 200)
+print(json.dumps({"typed": [l.typed("Hello", t, 1, back=3) for t in (.9, 1.1, 2, 4)], "seen": float(g.max()), "wide": l.width("Hello", 200, "DejaVu Sans"),
+                  "left": int(np.flatnonzero(g.max((0, 2)) > 100)[0])}))
+""")
+    assert out["typed"][0] == "" and "Hello".startswith(out["typed"][1]) and 0 < len(out["typed"][1]) < 5 and out["typed"][2] == "Hello" and out["typed"][3] == ""
+    assert out["seen"] > 150 and .1 < out["wide"] < .5 and abs(out["left"] - .3 * 320) < 8

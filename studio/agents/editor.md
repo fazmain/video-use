@@ -30,7 +30,8 @@ snow or a white screen make the letters dark instead (`"dark": [[21.9, 26.3]]`):
 Deliver the same file as `out/film.srt`.
 
 **Joins** written as `{"kind": ..., "length": ...}` in the shots are played by the kit already (`joins.py`), and scenes of your own can use them too. Look at each one frame by
-frame on these two pictures; change its length, place or kind until nothing jumps, and build your own where the screenplay asks for more. The check counts the plain cuts
+frame on these two pictures; change its length, place or kind until nothing jumps, and build your own where the screenplay asks for more
+(`"kind": "own", "how": "..."`). Letters that are typed, move or glow are in `letters.py`. The check counts the plain cuts
 and names those where the light jumps.
 
 **A voiceover** belongs to the voice agent, with the mix and its subtitles. In `edit/src` run `mix.py` after the voice or the music changed, then `render.py --finish`. Cut in

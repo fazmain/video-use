@@ -49,10 +49,13 @@ An agent starts knowing nothing of what you and the client have said to each oth
    none, what to avoid, who must be credited. Subtitles and notes land in `client/given/`: say what they are for. Speech in the clips is worth
    something: tell the logger to find it, and the director to say whether the film uses it. Say too whether the clips' own sound may be heard.
 4. A film under a minute whose script is the client's own may go to them once instead of three times: make it, and show the finished film as the proposal. Log
-   the `decision` and leave the gates open until they answer. The checks will go on saying that the client has not approved; that is true.
+   the `decision` and leave the gates open until they answer. The checks will then end with
+   "waiting for the client": the crew is done.
 
 ## Giving work out
 - One agent per role, started as `studio:logger`, `studio:music` and so on. Where agents have no types, start one and have it read its card in `agents/`.
+  Where you can start none at all (an agent usually cannot start others: be the producer in the main conversation), play the roles one after another by their cards, and
+  tell the client that the review was not an independent one.
 - A brief is short: the project folder, the Python, what to deliver, what is special this time, how long the report may be. The card holds the rest.
   Do not repeat it and do not tell a craftsman how.
 - Loggers: share the clips out by running time, about 20 to 40 minutes of footage each, at most four at once.

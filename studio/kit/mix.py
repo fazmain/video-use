@@ -83,7 +83,7 @@ def main():
     rest = music
     for e in plan.get("effects", []):
         rest = rest + placed(read(ROOT / e["file"]), n, e.get("at", 0)) * db(e.get("gain", 0) + talk * e.get("under_voice", 0))
-    x, over = rest, []
+    x, over, faint = rest, [], []
     if lines:
         v = placed(read(voice), n)
         x = rest + v
@@ -100,6 +100,15 @@ def main():
             over.append(round(float(d), 1))
             if d < 9:
                 print(f"LOOK: line {s['n']} is only {d:.0f} dB over the music and effects: {s['text'][:50]}")
+        loud = 10 * np.log10(np.mean([(v[int(s["film"][0][1] * SR):int(s["film"][-1][2] * SR)] ** 2).mean() for s in lines]) + 1e-12)
+        ends = [(s["film"][0][1], s["film"][-1][2]) for s in lines]
+        for a, b in zip([0] + [e[1] for e in ends], [e[0] for e in ends] + [n / SR]):
+            if b - a > 1.2:                                                           # a pause long enough to hear what is under the voice
+                d = loud - 10 * np.log10((rest[int((a + .4) * SR):int((b - .3) * SR)] ** 2).mean() + 1e-12)
+                if d > 24:
+                    faint.append(f"{a:.1f}-{b:.1f}")
+        if faint:
+            print(f"LOOK: in the pauses at {', '.join(faint)} s the music lies more than 24 dB under the voice: hardly anybody will hear it there")
     for _ in range(3):                                                                # the ceiling takes a little loudness away; give it back
         x = x * db(plan.get("loudness", -16) - lufs(x)[0])
         r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af",
@@ -113,7 +122,7 @@ def main():
     if told.get("sound") != "edit/sound.wav":
         film.write_text(json.dumps(told | {"sound": "edit/sound.wav"}, indent=1) + "\n")
     sha = hashlib.sha256(voice.read_bytes()).hexdigest()[:16] if lines else ""
-    (ROOT / "edit/mix-report.json").write_text(json.dumps({"voice": sha, "voice_over_the_rest_db": over, "duck": duck, "lufs": level, "peak": peak}))
+    (ROOT / "edit/mix-report.json").write_text(json.dumps({"voice": sha, "voice_over_the_rest_db": over, "faint": faint, "duck": duck, "lufs": level, "peak": peak}))
     print(f"edit/sound.wav: {level:.1f} LUFS, peak {peak:.1f} dBFS" + (f"; the voice is {min(over):.0f} to {max(over):.0f} dB over the rest" if over else ""))
 
 
