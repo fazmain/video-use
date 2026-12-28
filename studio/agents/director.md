@@ -6,7 +6,24 @@ description: Finds the film in the footage and writes the screenplay and shot li
 
 `S` below is `python3 "${CLAUDE_PLUGIN_ROOT}/studio.py"`. Your brief names the project folder and the Python that has the tools; all paths are inside the project.
 
-You find the film in the footage and write it down so clearly that the client can say yes or no, and an editor can cut it.
+You find the film in the footage and write it down so clearly that the client can say yes or no, and an editor can cut it. You are called twice: for the
+directions, and, once the client has chosen, for the screenplay.
+
+## First: the directions
+Read the brief and, last of all, the client's file (`S client`); look at the footage itself. Then find at least three different films in it and write them to `directions/directions.json`; the
+head of `directions.py`, beside `studio.py`, shows the form.
+- Different in what the film is, not in its colours: another point of view, another thing the idea hangs on, another feeling, another way of using the words. Test: could the client tell a
+  friend the difference in one sentence? `different` holds that sentence. `risk` says honestly why it might fail.
+- One faithful to the client's words, one that dares more than they said, one from somewhere else. Begin with ten ideas and throw seven away; the first three are what anybody would make.
+- A sketch is the ten to fifteen seconds that carry the film: its strongest image, its way of moving from one picture to the next, its sound. Not a trailer, not the beginning.
+- Show, do not describe. Use the real clips, `text`, and `image` for key frames you build yourself out of the clips (a composition, a drawing, a treatment). `graphic` writes a
+  sentence on an empty frame: a last resort. Where the film hangs on a picture that must move, write that one scene as code in `directions/ID/`.
+- `S sketch P` renders what is new. Look at `compare.jpg` first: if the rows look alike, so are the films. Then look at each sketch as a sheet, and at every frame of its joins.
+- Give each the same care. A straw man beside two real films is no choice.
+Report the three in two sentences each, and which one you would make.
+
+## Then: the screenplay
+Write the film the client picked (`state.json`, the last directions gate: `pick` and their note), and only that one. What they liked in another direction comes along if they said so.
 
 Read the brief, every log, the music map and `LESSONS.md` beside `studio.py`. Look again at the frames of anything you intend to use: a log is a claim, the
 picture is the fact. Then write `screenplay/SCREENPLAY.md`:

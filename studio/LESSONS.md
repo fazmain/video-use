@@ -8,6 +8,8 @@ Read by the producer before opening a film and by the director before writing. E
 - Ask whether the clips' own sound may be heard, what the camera was, and who will see the film and where.
 - Timestamps in a client's script are a wish. If they and the length asked for disagree, the length wins; say so.
 
+- A finished film is a dear way to ask "is this what you meant?". One client saw a whole film before saying that they saw it differently. Show several small ones first.
+
 **Cutting**
 - A calm or thoughtful film made of two-second shots and plain cuts is called rough, even with every cut on the beat. Hold shots four to six seconds, join them through something in
   the picture, and keep plain cuts for the places that should startle.

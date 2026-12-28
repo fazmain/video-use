@@ -4,10 +4,12 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 TOOL = Path(__file__).parents[1] / "studio" / "studio.py"
+sys.path.insert(0, str(TOOL.parent))
 spec = importlib.util.spec_from_file_location("studio", TOOL)
 studio = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(studio)
@@ -68,7 +70,7 @@ def project(tmp_path):
     ff("-f", "lavfi", "-i", "sine=440:d=4", tmp_path / "song.wav")
     (tmp_path / "brief.md").write_text("make it good")
     p = tmp_path / "p"
-    r = cli("init", p, "--clips", tmp_path / "in", "--song", tmp_path / "song.wav", "--brief", tmp_path / "brief.md")
+    r = cli("init", p, "--clips", tmp_path / "in", "--song", tmp_path / "song.wav", "--brief", tmp_path / "brief.md", "--no-directions")
     assert r.returncode == 0, r.stderr
     ff("-i", tmp_path / "song.wav", "-t", 2, p / "music/song.wav")
     (p / "music/map.json").write_text(json.dumps({"film_duration": 2, "beats": [0, 1], "bars": [0], "hits": [1], "sections": [{"from": 0, "energy": 5}]}))
@@ -848,3 +850,140 @@ print(json.dumps({"typed": [l.typed("Hello", t, 1, back=3) for t in (.9, 1.1, 2,
 """)
     assert out["typed"][0] == "" and "Hello".startswith(out["typed"][1]) and 0 < len(out["typed"][1]) < 5 and out["typed"][2] == "Hello" and out["typed"][3] == ""
     assert out["seen"] > 150 and .1 < out["wide"] < .5 and abs(out["left"] - .3 * 320) < 8
+
+
+def three(root):
+    def d(i, at, **more):
+        return {"id": i, "title": f"Film {i}", "logline": "One sentence.", "feel": "calm", "different": "the order", "risk": "none", "music_from": at, **more}
+    a = [shot(1, 0, 4, "a.mp4", 0, 3), shot(2, 4, 8, "b.mp4", 0, 3)]
+    a[1]["transition_in"] = {"kind": "dissolve", "length": .5}
+    b = [{"id": "s01", "t0": 0, "t1": 4, "graphic": "a door drawn in one line"}, {"id": "s02", "t0": 4, "t1": 8, "graphic": "black", "text": {"text": "Go.", "typed": True}}]
+    c = [{"id": "s01", "t0": 0, "t1": 8, "image": "directions/key.png"}]
+    (root / "directions").mkdir(exist_ok=True)
+    ff("-f", "lavfi", "-i", "color=0xC04020:s=800x800", "-frames:v", 1, root / "directions/key.png")
+    book = {"directions": [d("A", 0, shots=a), d("B", 1, shots=b), d("C", 0, shots=c, look={"saturation": 0})]}
+    (root / "directions/directions.json").write_text(json.dumps(book))
+    return book
+
+
+def test_the_client_chooses_between_films_before_one_is_written(project, monkeypatch):
+    cv2 = pytest.importorskip("cv2")
+    monkeypatch.setattr(studio, "measuring", lambda extra=None: sys.executable)
+    book = three(project)
+    r = cli("check", project, "screenplay")
+    assert "has not approved the current directions" in r.stdout
+    assert "sketch is missing" in cli("check", project, "directions").stdout
+    studio.cmd_sketch(SimpleNamespace(project=project, ids=[]))
+    r = cli("check", project, "directions")
+    assert r.returncode == 0, r.stdout
+    assert abs(studio.duration(project / "directions/directions.mp4") - 33) < .3 and (project / "directions/compare.jpg").is_file()
+
+    def middle(name, t):
+        cap = cv2.VideoCapture(str(project / f"directions/{name}.mp4"))
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int(t * 30))
+        return cap.read()[1]
+    assert middle("A", 2).std() > 30 and middle("B", 2).max() > 80 and middle("B", 6).max() > 150          # footage, a described frame, typed words
+    f = middle("C", 4)[200:300, 400:500].reshape(-1, 3).mean(0)
+    assert 20 < f[0] < f[1] < f[2] and f[2] > 120                                                                  # a drawn key frame keeps its colour and fills the frame
+
+    r = cli("gate", project, "directions", "approve", "--by", "client")
+    assert r.returncode == 1 and "--pick" in r.stderr
+    assert cli("gate", project, "directions", "approve", "--by", "client", "--pick", "Z").returncode == 1
+    r = cli("gate", project, "directions", "approve", "--by", "client", "--pick", "A+C", "--note", "A in the colours of C")
+    assert r.returncode == 0, r.stderr
+    assert cli("check", project, "screenplay").returncode == 0
+    assert "approved by client: A+C" in cli("status", project).stdout
+    book["directions"][0]["title"] = "Another"
+    (project / "directions/directions.json").write_text(json.dumps(book))
+    assert cli("check", project, "screenplay").returncode == 1
+
+
+def test_directions_that_are_no_choice_are_sent_back(project):
+    book = three(project)
+    book["directions"] = [book["directions"][0], dict(book["directions"][0], id="B", risk="")]
+    (project / "directions/directions.json").write_text(json.dumps(book))
+    out = cli("check", project, "directions").stdout
+    assert "at least three" in out and "direction B: say its risk" in out and "really two films" in out
+
+
+def test_every_word_of_the_client_is_taken_up():
+    book = {"said": "Love the opening. The middle drags, and it's too dark at 0:42!\nMusic louder please", "notes": [
+        {"said": "The middle drags"}, {"said": "too dark at 0:42"}]}
+    left, foreign = studio.rounds.unanswered(book)
+    assert left == ["love the opening", "music louder please"] and not foreign
+    book["notes"] += [{"said": "love the opening"}, {"said": "Music louder"}, {"said": "add a sunset"}]
+    assert studio.rounds.unanswered(book) == ([], ["add a sunset"])
+
+
+def test_a_round_shows_what_changed_and_what_was_not_asked_for(project, monkeypatch):
+    pytest.importorskip("cv2")
+    monkeypatch.setattr(studio, "measuring", lambda extra=None: sys.executable)
+    cli("gate", project, "screenplay", "approve", "--by", "client")
+    cut = {"shots": [shot(k + 1, k * 2, k * 2 + 2, "a.mp4", 0, 1) for k in range(4)]}
+    film, plan = project / "edit/rough.mp4", project / "edit/rough.json"
+
+    def make(colours, volume=.2):
+        ff(*[x for c in colours for x in ("-f", "lavfi", "-i", f"color={c}:s=640x360:r=30:d=2")], "-f", "lavfi", "-i", f"sine=300:d=8,volume={volume}",
+           "-filter_complex", "[0][1][2][3]concat=n=4", "-pix_fmt", "yuv420p", film)
+    make(["red", "green", "blue", "gray"])
+    plan.write_text(json.dumps(cut))
+    assert "own words" in cli("gate", project, "rough", "changes", "--by", "client").stderr
+    r = cli("gate", project, "rough", "changes", "--by", "client", "--note", "The green one is ugly. I love the blue")
+    assert r.returncode == 0 and "round-1/round.json" in r.stdout, r.stderr
+    cli("gate", project, "rough", "changes", "--by", "client", "--note", "and make it louder")                 # said later, about the same film
+    path = project / "client/round-1/round.json"
+    book = json.loads(path.read_text())
+    assert "louder" in book["said"] and not (project / "client/round-2").exists()
+    errors = []
+    studio.rounds.check(project, "rough", errors, [])
+    assert any("no note takes it up" in e for e in errors)
+    book["notes"] = [{"said": "The green one is ugly", "kind": "picture", "shots": ["s2"], "done": "it is orange now"},
+                     {"said": "I love the blue", "kind": "keep", "shots": ["s3"]}, {"said": "make it louder", "kind": "sound", "done": "6 dB more"}]
+    book["notes"][0]["shots"] = ["s99"]
+    path.write_text(json.dumps(book))
+    studio.rounds.check(project, "rough", errors, [])
+    assert any("no such shot" in e for e in errors)
+    book["notes"][0]["shots"] = ["s2"]
+    path.write_text(json.dumps(book))
+    make(["red", "orange", "blue", "white"])
+    studio.cmd_changes(SimpleNamespace(project=project))
+    errors, notes = [], []
+    studio.rounds.check(project, "rough", errors, notes)
+    assert not errors
+    assert any("s4 changed without being asked for" in n for n in notes) and any("the sound is as before" in n for n in notes)
+    assert not any("s2" in n or "s3" in n for n in notes if "LOOK" in n)
+    assert studio.duration(project / "client/round-1/compare.mp4") > 3
+    make(["red", "orange", "yellow", "gray"], .6)
+    errors = []
+    studio.rounds.check(project, "rough", errors, [])
+    assert any("not compared yet" in e for e in errors)
+    studio.cmd_changes(SimpleNamespace(project=project))
+    notes = []
+    studio.rounds.check(project, "rough", [], notes)
+    assert any("wanted them to stay" in n for n in notes) and not any("sound" in n for n in notes)
+    cli("gate", project, "rough", "changes", "--by", "client", "--note", "give me the blue back")                # an answer to the new film
+    assert (project / "client/round-2/round.json").is_file() and json.loads(path.read_text())["closed"]
+
+
+def test_a_film_that_is_wrong_as_a_whole_is_not_mended_in_the_edit(project):
+    cli("gate", project, "rough", "changes", "--by", "client", "--note", "this is not what I see")
+    path = project / "client/round-1/round.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"notes": [{"said": "this is not what I see", "kind": "whole"}]}))
+    assert "go back to the directions" in cli("check", project, "rough").stdout
+
+
+def test_a_changed_shot_redoes_only_its_own_stretch(tmp_path):
+    pytest.importorskip("cv2")
+    shots = [{"id": f"s{k:02d}", "t0": k * 6, "t1": k * 6 + 6, "graphic": "black"} for k in range(4)]
+    env = film_project(tmp_path, {}, shots)
+    film = tmp_path / "edit/src/film.json"
+    film.write_text(json.dumps(json.loads(film.read_text()) | {"length": 24}))
+    code = """
+import json, render
+print(json.dumps([[j[1] // 30, render.mark(j)] for j in render.segments()]))
+"""
+    old = kit(tmp_path, env, code)
+    shots[2]["graphic"] = "white"
+    (tmp_path / "edit/src/cuts.json").write_text(json.dumps({"shots": shots}))
+    new = kit(tmp_path, env, code)
+    assert [a[0] for a, b in zip(old, new) if a != b] == [12, 16] and len(new) == 6

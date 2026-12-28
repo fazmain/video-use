@@ -2,7 +2,8 @@
 
 A film crew of agents for Claude Code. You talk to one of them, the producer, and tell it what you see before you. Give it clips, a song, a voice recording or a script if you
 have them. The producer runs the others: they watch everything, measure the music, clean and lay out the voice, write a screenplay, cut a rough version, finish the
-film and review it. You say yes or no three times: screenplay, rough cut, film.
+film and review it. You choose between three moving sketches of different films, then say yes or no to
+the screenplay, the rough cut and the film.
 Local open-source tools only; nothing is uploaded.
 
 ## Install
@@ -29,6 +30,11 @@ are downloaded once and run on your machine: your recording is never uploaded.
 
 Everything lands in one project folder: the film in `out/film.mp4`, the plan in `screenplay/`, and the whole production, with every decision,
 check, cost and mistake, in `JOURNAL.md`.
+
+## Finding your film, and changing it
+Before anything is written you see at least three different films, ten to fifteen seconds each, made from your own clips with music and voice. Pick one, mix two, or send all of them back.
+Later, say what you want changed in your own words ("the middle drags, the bridge is lovely, louder at the end"). Every sentence is taken up as a note, only the shots concerned are
+made again, and you get the old and the new side by side with an answer to each thing you said. Anything that changed without being asked for is pointed out.
 
 ## Colour
 Log footage (Sony S-Log3, Panasonic V-Log, Fujifilm F-Log and F-Log2, Nikon N-Log, Canon Log 3, DJI D-Log, Apple Log) and HDR (HLG, PQ) are converted

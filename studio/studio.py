@@ -2,12 +2,15 @@
 """studio: the production line for agent-made films. Standard library + ffmpeg only.
 
   studio.py setup                         installs the measuring tools in their own place; prints the Python to use and this machine's limits
-  studio.py init   PROJECT --clips DIR [--song FILE] [--voice FILE] [--brief FILE|TEXT] [--hand-over GATE,GATE]
-                                          the song may lie among the clips; --hand-over names the gates a stand-in may decide
+  studio.py init   PROJECT --clips DIR [--song FILE] [--voice FILE] [--brief FILE|TEXT] [--hand-over GATE,GATE] [--no-directions]
+                                          the song may lie among the clips; --hand-over names the gates a stand-in may decide;
+                                          --no-directions only when the client already said exactly which film it is
   studio.py status PROJECT                where the film stands, the client's last words and the last decisions: enough for a new producer to go on
   studio.py client [TEXT]                 what is known of the client's taste, from film to film; with TEXT, adds to it
-  studio.py check  PROJECT STAGE          stages: brief log music screenplay rough final review
+  studio.py check  PROJECT STAGE          stages: brief log directions music screenplay rough final review
   studio.py twins  PROJECT                finds the same footage hiding in two clips; writes log/twins.json
+  studio.py sketch PROJECT [ID ...]       plays the directions in directions/directions.json as short moving sketches, and all of them in one film
+  studio.py changes PROJECT               after a round of changes: lays the new film beside the one the client saw, shot by shot
   studio.py kit    PROJECT                puts the render kit in edit/src/, with the approved screenplay already playing as plain cuts
   studio.py sheet  FILM OUT.jpg [--from S --to S --count N]     frames of a film in order, to judge it by eye
   studio.py sheet  FILM OUT.jpg --every --from S --to S         every frame, large, eight to a sheet: for fast moments
@@ -20,7 +23,8 @@
                                           kinds: start done decision problem fix lesson cost human
   studio.py journal PROJECT               writes JOURNAL.md, the whole production in order
   studio.py sha    PROJECT                fingerprint of the finished film, for the reviewer
-  studio.py gate   PROJECT GATE approve|changes --by NAME [--note TEXT]     gates: screenplay rough final
+  studio.py gate   PROJECT GATE approve|changes --by NAME [--note TEXT]     gates: directions screenplay rough final
+                                          at the directions, --pick A (or A+C) says which; "changes" at rough or final opens a round, see rounds.py
 
 A stage can only pass once everything before it has passed, and an approval is tied to the exact files
 approved: change the screenplay and its approval is void. Every check and gate writes itself into the journal.
@@ -30,12 +34,16 @@ from concurrent.futures import ThreadPoolExecutor
 from operator import mul
 from pathlib import Path
 
-STAGES = ["brief", "log", "music", "screenplay", "rough", "final", "review"]
+import rounds
+
+STAGES = ["brief", "log", "directions", "music", "screenplay", "rough", "final", "review"]
 # gate -> the files whose exact contents the client approved
-GATES = {"screenplay": ["screenplay/SCREENPLAY.md", "screenplay/shots.json"],
+GATES = {"directions": ["directions/directions.json", "directions/directions.mp4"],
+         "screenplay": ["screenplay/SCREENPLAY.md", "screenplay/shots.json"],
          "rough": ["edit/rough.json", "edit/rough.mp4"],
          "final": ["out/film.mp4"]}
-BEFORE = {"rough": ["screenplay"], "final": ["screenplay", "rough"], "review": ["screenplay", "rough"]}
+BEFORE = {"music": ["directions"], "screenplay": ["directions"], "rough": ["directions", "screenplay"], "final": ["directions", "screenplay", "rough"],
+          "review": ["directions", "screenplay", "rough"]}
 KINDS = ["start", "done", "decision", "problem", "fix", "lesson", "cost", "human"]
 W, H = 32, 18  # size of the pictures used for comparing frames
 VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".mpg", ".mpeg", ".avi", ".mts", ".mxf"}
@@ -157,6 +165,23 @@ def state(root):
 def approved(root, gate):
     g = state(root)["gates"].get(gate)
     return bool(g and g["decision"] == "approve" and g["sha"] == digest(root, GATES[gate]))
+
+
+def sketched(root):
+    """Films opened before there were directions, and those whose client knew exactly what they wanted, go straight to the screenplay."""
+    return bool(state(root).get("directions") or (root / "directions" / "directions.json").is_file())
+
+
+def sketch_id(root, d):
+    """changes with everything a sketch is made of: its plan, its pictures, its own scenes, and the sound under it"""
+    h = hashlib.sha256(json.dumps(d, sort_keys=True).encode())
+    images = [root / s["image"] for s in d.get("shots", []) if s.get("image")]
+    sound = [root / d["song"]] if d.get("song") else sorted((root / "music").glob("source.*"))
+    sound += [root / "voice" / "voice.wav"] if d.get("voice_from") is not None else []
+    for p in [*sorted((root / "directions" / str(d.get("id"))).glob("*.py")), *images, *sound]:
+        if p.is_file():
+            h.update(p.name.encode() + p.read_bytes())
+    return h.hexdigest()[:16]
 
 
 def record(root, kind, who, text, **extra):
@@ -351,7 +376,7 @@ def check_shots(shots, clip_len, total, motifs=()):
             err.append(f"{sid}: ends before it starts")
         t = t1
         sources = s.get("sources", [])
-        if not sources and not s.get("graphic"):
+        if not sources and not s.get("graphic") and not s.get("image"):
             err.append(f'{sid}: no sources (set "graphic" to say what is on screen instead)')
         for src in sources:
             c = src.get("clip")
@@ -604,11 +629,52 @@ def check_words(path, total, errors, notes):
     notes.append(f"{len(said)} subtitles, {sum(len(s[2].split()) for s in said)} words")
 
 
+def check_directions(root, clip_len, errors, notes):
+    """Several films to choose from, different enough to be a choice, each to be seen moving."""
+    ds = (load(root / "directions" / "directions.json", errors) or {}).get("directions", [])
+    if errors:
+        return
+    if len(ds) < 3:
+        errors.append(f"directions.json: {len(ds)} directions; the client needs at least three to choose from")
+    ids = [str(d.get("id", "")) for d in ds]
+    if len(set(ids)) != len(ids) or not all(re.fullmatch(r"\w{1,12}", x) for x in ids):
+        errors.append("directions.json: every direction needs an id of its own: A, B, C")
+        return
+    made = json.loads((root / "directions" / "made.json").read_text()) if (root / "directions" / "made.json").is_file() else {}
+    used = {}
+    for d in ds:
+        for k in ("title", "logline", "feel", "different", "risk"):
+            if not str(d.get(k) or "").strip():
+                errors.append(f"direction {d['id']}: say its {k}")
+        shots = d.get("shots", [])
+        length = float(shots[-1].get("t1", 0)) if shots else 0
+        e, _ = check_shots(shots, clip_len, length)
+        if not e:
+            check_joins(shots, clip_len, e, [])
+        errors += [f"direction {d['id']}: {x}" for x in e]
+        errors += [f"direction {d['id']}: no picture {s['image']}" for s in shots if s.get("image") and not (root / s["image"]).is_file()]
+        if not 8 <= length <= 20:
+            errors.append(f"direction {d['id']}: the sketch lasts {length:.1f} s; 10 to 15 show a film, 8 to 20 are allowed")
+        if not approved(root, "directions") and made.get(d["id"]) != sketch_id(root, d) or not (root / "directions" / f"{d['id']}.mp4").is_file():
+            errors.append(f"direction {d['id']}: its sketch is missing or older than its plan: studio.py sketch {root}")
+        drawn = sum(float(s["t1"]) - float(s["t0"]) for s in shots if not s.get("sources") and not s.get("image") and not s.get("text")) if not e else 0
+        if length and drawn > length / 2:
+            notes.append(f"LOOK: more than half of direction {d['id']} is only described on an empty frame: the client cannot see that film")
+        used[d["id"]] = {(s["clip"], sec) for x in shots for s in x.get("sources", []) if not e for sec in range(int(s["in"]), int(s["out"]) + 1)}
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            if used[a] and used[b] and len(used[a] & used[b]) > .6 * min(len(used[a]), len(used[b])):
+                notes.append(f"LOOK: {a} and {b} are made of mostly the same moments: are they really two films?")
+    if not (root / "directions" / "directions.mp4").is_file():
+        errors.append(f"nothing to show the client yet: studio.py sketch {root}")
+    notes.append(f"{len(ds)} directions: " + "; ".join(f"{d['id']} {d.get('title', '')}" for d in ds))
+
+
 def check(root, stage, measure=True):
     """Errors and notes for a stage. Without `measure` the film itself is not played through, which takes minutes."""
     errors, notes = [], []
     for g in BEFORE.get(stage, []):
-        if not approved(root, g):
+        if not approved(root, g) and (g != "directions" or sketched(root)):
             errors.append(f"the client has not approved the current {g}")
     if stage == "brief":
         for f in ("BRIEF.md", "clips.tsv"):
@@ -635,6 +701,12 @@ def check(root, stage, measure=True):
         if twins is None:
             errors.append(f"look for the same footage hiding in two clips: studio.py twins {root}")
         notes.append(f"{len(clip_len)} clips, {moments} usable moments, {len(twins or [])} stretches of footage found in two clips")
+        return errors, notes
+    if stage == "directions":
+        if sketched(root):
+            check_directions(root, clip_len, errors, notes)
+        else:
+            notes.append("this film goes straight to the screenplay")
         return errors, notes
     music = load(root / "music" / "map.json", errors) or {}
     total = float(music.get("film_duration", 0))
@@ -692,6 +764,8 @@ def check(root, stage, measure=True):
             measured(root, film, total, errors, notes, True, music.get("sections", []), shots, motifs)
         if not (root / "out" / "CREDITS.txt").is_file():
             notes.append("no out/CREDITS.txt: must anyone be credited, for the music or the pictures?")
+    if stage in ("rough", "final", "review"):
+        rounds.check(root, "rough" if stage == "rough" else "final", errors, notes)
     if stage == "review":
         rs = sorted((root / "review").glob("review-*.json"), key=lambda p: int(re.sub(r"\D", "", p.stem) or 0))
         rev = load(rs[-1], errors) if rs else errors.append("missing review/review-1.json")
@@ -798,7 +872,7 @@ def cmd_init(a):
         brief = Path(brief).read_text()
     if brief:
         (root / "BRIEF.md").write_text(brief.rstrip() + "\n")
-    (root / "state.json").write_text(json.dumps({"handed_over": handed, "gates": {}, "history": []}, indent=1))
+    (root / "state.json").write_text(json.dumps({"handed_over": handed, "directions": not a.no_directions, "gates": {}, "history": []}, indent=1))
     record(root, "start", "studio", f"project opened with {len(rows) - 1} clips"
            + (f"; the client handed over: {', '.join(handed)}" if handed else ""))
     print(f"{len(rows) - 1} clips and {songs[0].name} ready in {root}"
@@ -916,6 +990,12 @@ def cmd_gate(a):
         errors, _ = check(root, {"final": "review"}.get(a.gate, a.gate))
         if errors:
             sys.exit("cannot approve yet:\n  " + "\n  ".join(errors[:20]))
+    ids = [str(d.get("id")) for d in json.loads((root / GATES["directions"][0]).read_text())["directions"]] if a.gate == "directions" and a.decision == "approve" else []
+    picked = [x for x in re.split(r"[+,\s]+", a.pick or "") if x]
+    if ids and (not picked or set(picked) - set(ids)):
+        sys.exit(f"which direction did the client choose? --pick {' or '.join(ids)}, or several: --pick {'+'.join(ids[:2])}")
+    if a.decision == "changes" and a.gate in rounds.FILMS and not a.note.strip():
+        sys.exit("--note: what did the client say? Their own words, all of them")
     sha = digest(root, GATES[a.gate])
     if not sha:
         sys.exit(f"nothing to decide on: {', '.join(GATES[a.gate])}")
@@ -923,6 +1003,11 @@ def cmd_gate(a):
     grade = root / "edit" / "src" / "grade.json"
     entry = {"gate": a.gate, "decision": a.decision, "by": a.by, "note": a.note, "sha": sha,
              "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    if picked:
+        entry["pick"] = "+".join(picked)
+    book = rounds.begin(root, a.gate, a.note, a.by) if a.decision == "changes" and a.gate in rounds.FILMS else None      # before the gate is written: it can fail
+    if a.decision == "approve":
+        rounds.close(root, ("rough", "final") if a.gate == "directions" else (a.gate,))
     if a.gate == "rough" and grade.is_file():
         entry["grade"] = hashlib.sha256(grade.read_bytes()).hexdigest()
     st["gates"][a.gate] = entry
@@ -930,8 +1015,44 @@ def cmd_gate(a):
     tmp = root / "state.json.tmp"
     tmp.write_text(json.dumps(st, indent=1))
     os.replace(tmp, root / "state.json")
-    record(root, "gate", a.by, f"{a.gate}: {a.decision}", note=a.note, sha=sha[:12])
+    record(root, "gate", a.by, f"{a.gate}: {a.decision}" + (f" {entry['pick']}" if picked else ""), note=a.note, sha=sha[:12])
     print(f"{a.gate}: {a.decision} by {a.by}")
+    if book:
+        print(f"{book.relative_to(root)} holds their words and the film as they saw it. Break the words into notes there; rounds.py says how")
+
+
+def cmd_sketch(a):
+    root = Path(a.project)
+    if not (root / "directions" / "directions.json").is_file():
+        sys.exit("write directions/directions.json first; the head of directions.py says how")
+    r = subprocess.run([str(measuring()), str(Path(__file__).with_name("directions.py")), str(root), *a.ids], stdout=subprocess.PIPE, text=True)
+    print(r.stdout, end="")
+    if r.returncode:
+        sys.exit(r.returncode)
+    record(root, "done", "studio", "directions sketched", notes=r.stdout.splitlines())
+
+
+def cmd_changes(a):
+    root = Path(a.project)
+    book = rounds.current(root)
+    if not book:
+        sys.exit("no round of changes is open: the client's words come first, with `studio.py gate PROJECT rough|final changes --by NAME --note \"...\"`")
+    said = json.loads(book.read_text())
+    film, cut = (root / f for f in rounds.FILMS[said["gate"]])
+    left, foreign = rounds.unanswered(said)
+    if left or foreign or not film.is_file():
+        errors = []
+        rounds.check(root, said["gate"], errors, [])
+        sys.exit("\n".join(errors) or f"no {film.relative_to(root)}")
+    now = rounds.stamp(root, said)
+    r = subprocess.run([str(measuring()), str(Path(__file__).with_name("compare.py")), str(book.parent), str(film), str(cut), str(root / "edit" / "subtitles.srt")])
+    if r.returncode:
+        sys.exit(r.returncode)
+    rounds.put(book, json.loads(book.read_text()) | {"compared": now})
+    errors, notes = [], []
+    rounds.check(root, said["gate"], errors, notes)
+    record(root, "done", "studio", f"{book.parent.name}: old and new film compared", notes=notes, errors=errors)
+    print("\n".join([f"note: {n}" for n in notes] + [f"FAIL: {e}" for e in errors]))
 
 
 def cmd_note(a):
@@ -999,10 +1120,15 @@ def cmd_status(a):
         gate = ""
         if s in GATES:
             g = state(root)["gates"].get(s)
-            gate = "  gate: " + ("approved by " + g["by"] if approved(root, s) else "changes asked" if g and g["decision"] == "changes"
+            if s == "directions" and not sketched(root):
+                continue
+            gate = "  gate: " + ("approved by " + g["by"] + (f": {g['pick']}" if g.get("pick") else "") if approved(root, s) else "changes asked" if g and g["decision"] == "changes"
                                  else "approval void, files changed" if g else "waiting for the client")
         print(f"{'ok ' if not errors else '...'} {s:<11}{gate}{'  ' + errors[0] if errors else ''}")
     print("The films were not measured here; `check` does that.")
+    book = rounds.current(root)
+    if book:
+        print(f"\nopen: {book.relative_to(root)}, asked for at the {json.loads(book.read_text())['gate']} gate")
     log = root / "journal.jsonl"
     events = [json.loads(x) for x in log.read_text().splitlines()] if log.is_file() else []
     for title, kinds, n in (("the client, last", ("gate", "human"), 3), ("decided, last", ("decision",), 5), ("open or solved problems, last", ("problem", "fix"), 4)):
@@ -1027,6 +1153,7 @@ def main():
     sub = ap.add_subparsers(required=True)
     p = sub.add_parser("init"); p.add_argument("project"); p.set_defaults(f=cmd_init)
     p.add_argument("--clips", required=True); p.add_argument("--song"); p.add_argument("--voice"); p.add_argument("--brief"); p.add_argument("--hand-over", default="")
+    p.add_argument("--no-directions", action="store_true")
     p = sub.add_parser("setup"); p.set_defaults(f=cmd_setup)
     p = sub.add_parser("status"); p.add_argument("project"); p.set_defaults(f=cmd_status)
     p = sub.add_parser("note"); p.add_argument("project"); p.add_argument("kind", choices=KINDS); p.add_argument("text"); p.set_defaults(f=cmd_note)
@@ -1036,6 +1163,8 @@ def main():
     p.add_argument("--script"); p.add_argument("--language"); p.add_argument("--model"); p.add_argument("--start", type=float); p.add_argument("--fresh", action="store_true")
     p = sub.add_parser("client"); p.add_argument("text", nargs="?"); p.set_defaults(f=cmd_client)
     p = sub.add_parser("twins"); p.add_argument("project"); p.set_defaults(f=cmd_twins)
+    p = sub.add_parser("sketch"); p.add_argument("project"); p.add_argument("ids", nargs="*"); p.set_defaults(f=cmd_sketch)
+    p = sub.add_parser("changes"); p.add_argument("project"); p.set_defaults(f=cmd_changes)
     p = sub.add_parser("kit"); p.add_argument("project"); p.set_defaults(f=cmd_kit)
     p = sub.add_parser("sheet"); p.add_argument("film"); p.add_argument("out"); p.set_defaults(f=cmd_sheet)
     p.add_argument("--from", dest="start", type=float); p.add_argument("--to", dest="end", type=float); p.add_argument("--count", type=int, default=48)
@@ -1044,7 +1173,7 @@ def main():
     p = sub.add_parser("sha"); p.add_argument("project"); p.set_defaults(f=lambda a: print(digest(Path(a.project), GATES["final"])))
     p = sub.add_parser("check"); p.add_argument("project"); p.add_argument("stage", choices=STAGES); p.set_defaults(f=cmd_check)
     p = sub.add_parser("gate"); p.add_argument("project"); p.add_argument("gate", choices=GATES)
-    p.add_argument("decision", choices=["approve", "changes"]); p.add_argument("--by", required=True); p.add_argument("--note", default="")
+    p.add_argument("decision", choices=["approve", "changes"]); p.add_argument("--by", required=True); p.add_argument("--note", default=""); p.add_argument("--pick")
     p.set_defaults(f=cmd_gate)
     a = ap.parse_args()
     a.f(a)

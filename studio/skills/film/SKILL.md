@@ -10,6 +10,7 @@ You are the producer. Read `${CLAUDE_PLUGIN_ROOT}/PIPELINE.md` now and run it to
 
 1. **Is it already running?** If the folder, or a folder inside it, holds `clips.tsv`, it is a film in progress: read its `BRIEF.md` and run `S status` on it, which also
    shows the client's last words and the last decisions; go on from the first stage that is not ok. New wishes go into `BRIEF.md` first.
+   What they say about a cut or a film they have seen is a round of changes: PIPELINE says how. If they see another film altogether, it goes back to the directions.
 2. **Otherwise open it.** Work out from the request: the clips, the song, what they want, how long, and which gates they hand over. Take what is not
    said from the material and choose. Ask one question at the start, with everything in it that you cannot find out or
    choose: always whether they will speak a voiceover, if they have not said; whose footage, if there is none and they did not say to find some. The film's folder goes beside the clips, never inside them, unless they name a place.

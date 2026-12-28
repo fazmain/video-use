@@ -40,8 +40,8 @@ def segments():
         sys.exit("film.json: scenes must start at 0 and follow each other in time")
     out = []
     for m, a, b in zip(names, at, at[1:]):
-        n = max(1, round((b - a) / FPS / STEP))
-        edge = [a + round((b - a) * k / n) for k in range(n + 1)]
+        n, step = max(1, round((b - a) / FPS / STEP)), round(STEP * FPS)          # always from the scene's start, so that a longer film keeps its first part
+        edge = [a + step * k for k in range(n)] + [b]
         out += [(m, x, y) for x, y in zip(edge, edge[1:])]
     return out
 
@@ -65,9 +65,19 @@ def uses(module, seen=None):
 @functools.lru_cache(None)
 def tag(module):
     h = hashlib.md5(json.dumps([FPS, FILM["size"]]).encode())
-    for name in sorted(uses(module) - {"render.py", "words.py"}):
+    for name in sorted(uses(module) - {"render.py", "words.py"} - ({"cuts.json"} if module == "cuts" else set())):
         h.update((HERE / name).read_bytes())
     return h.hexdigest()[:12]
+
+
+def mark(j):
+    """what a segment was made from. In cuts.py a changed shot redoes only the segments that show it."""
+    m, x, y = j
+    near, shots = [], json.loads((HERE / "cuts.json").read_text())["shots"] if m == "cuts" else []
+    for s, after in zip(shots, shots[1:] + [{}]):
+        under = [float(j.get("length", .6)) / 2 + .1 if isinstance(j, dict) else 0 for j in (s.get("transition_in"), after.get("transition_in"))]
+        near += [s] if s["t1"] + under[1] > x / FPS and s["t0"] - under[0] < y / FPS else []
+    return tag(m) + (hashlib.md5(json.dumps(near).encode()).hexdigest()[:8] if near else "") + WORDS.mark(x, y)
 
 
 def file(j):
@@ -78,13 +88,13 @@ def fresh(j):
     t = file(j).with_suffix(".tag")
     if not file(j).exists() or not t.exists():
         return False
-    mark, *used = t.read_text().split("\n")
+    made, *used = t.read_text().split("\n")
     used = json.loads(used[0]) if used else {}
-    return mark == tag(j[0]) + WORDS.mark(*j[1:]) and all(colour_id(recipe(c, float(a), float(b))) == k for (c, a, b), k in ((u.split("\t"), k) for u, k in used.items()))
+    return made == mark(j) and all(colour_id(recipe(c, float(a), float(b))) == k for (c, a, b), k in ((u.split("\t"), k) for u, k in used.items()))
 
 
 def one(m, x, y):
-    t, p, mark = time.time(), file((m, x, y)), tag(m) + WORDS.mark(x, y)
+    t, p, made = time.time(), file((m, x, y)), mark((m, x, y))
     part = p.with_suffix(".part")
     scene = importlib.import_module(m).Scene([i / FPS for i in range(x, y)])
     pipe = Pipe(part, crf=FILM.get("crf", 14))
@@ -92,7 +102,7 @@ def one(m, x, y):
         pipe.put(finished(scene, i))
     pipe.close()
     os.replace(part, p)
-    p.with_suffix(".tag").write_text(mark + "\n" + json.dumps(USED))
+    p.with_suffix(".tag").write_text(made + "\n" + json.dumps(USED))
     gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1e9 if sys.platform == "darwin" else 1e6)
     d = time.time() - t
     print(f"{x / FPS:7.2f}-{y / FPS:7.2f} {m:14s} {d:6.1f} s, {d / (y - x):.2f} a frame, {gb:.2f} GB", flush=True)

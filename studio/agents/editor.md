@@ -40,6 +40,10 @@ the pauses that `S voice P` lists; never move a line to fit a picture without as
 **Rough cut** (`edit/rough.json`, `edit/rough.mp4`, 960x540 is enough): every shot in place, in time, with the real transitions at
 least sketched. This is what the client judges the film on, so rhythm first, polish later.
 
+**A round of changes** (`client/round-N/round.json`): do the notes sent `to` you and nothing else, however much you would like to. What the client praised stays, frame for frame. Keep the
+shot ids, also of shots that move; a new shot gets a new id. Solve what the note `means`: "it drags" is not cured by cutting on the beat if the shot has nothing left to say. Write `done` in
+one sentence the client understands. `S changes P` shows what really changed; anything it finds that nobody asked for you put back or explain.
+
 **Finish** (`edit/timeline.json`, `out/film.mp4`: 1920x1080, H.264 yuv420p, AAC 48 kHz, peak at or under -1 dBFS): full-resolution
 effects, the approved colour, sound design under the music, type, clean head and tail.
 
