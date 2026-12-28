@@ -20,6 +20,7 @@ head of `directions.py`, beside `studio.py`, shows the form.
   sentence on an empty frame: a last resort. Where the film hangs on a picture that must move, write that one scene as code in `directions/ID/`.
 - `S sketch P` renders what is new. Look at `compare.jpg` first: if the rows look alike, so are the films. Then look at each sketch as a sheet, and at every frame of its joins.
 - Give each the same care. A straw man beside two real films is no choice.
+If the client's own words ask for something no footage shows (themselves, a desk, a room), say so: filming it may be the best direction of all.
 Report the three in two sentences each, and which one you would make.
 
 ## Then: the screenplay

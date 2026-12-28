@@ -176,7 +176,7 @@ def sketch_id(root, d):
     """changes with everything a sketch is made of: its plan, its pictures, its own scenes, and the sound under it"""
     h = hashlib.sha256(json.dumps(d, sort_keys=True).encode())
     images = [root / s["image"] for s in d.get("shots", []) if s.get("image")]
-    sound = [root / d["song"]] if d.get("song") else sorted((root / "music").glob("source.*"))
+    sound = [root / d[k] for k in ("sound", "song") if d.get(k)][:1] or sorted((root / "music").glob("source.*"))
     sound += [root / "voice" / "voice.wav"] if d.get("voice_from") is not None else []
     for p in [*sorted((root / "directions" / str(d.get("id"))).glob("*.py")), *images, *sound]:
         if p.is_file():
@@ -376,7 +376,7 @@ def check_shots(shots, clip_len, total, motifs=()):
             err.append(f"{sid}: ends before it starts")
         t = t1
         sources = s.get("sources", [])
-        if not sources and not s.get("graphic") and not s.get("image"):
+        if not sources and not any(s.get(k) for k in ("graphic", "image", "text")):
             err.append(f'{sid}: no sources (set "graphic" to say what is on screen instead)')
         for src in sources:
             c = src.get("clip")
@@ -652,6 +652,7 @@ def check_directions(root, clip_len, errors, notes):
         if not e:
             check_joins(shots, clip_len, e, [])
         errors += [f"direction {d['id']}: {x}" for x in e]
+        errors += [f"direction {d['id']}: no file {d[k]}" for k in ("sound", "song") if d.get(k) and not (root / d[k]).is_file()]
         errors += [f"direction {d['id']}: no picture {s['image']}" for s in shots if s.get("image") and not (root / s["image"]).is_file()]
         if not 8 <= length <= 20:
             errors.append(f"direction {d['id']}: the sketch lasts {length:.1f} s; 10 to 15 show a film, 8 to 20 are allowed")

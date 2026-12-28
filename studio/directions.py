@@ -8,7 +8,9 @@ directions/directions.json: {"directions": [{"id": "A", "title": "", "logline": 
   "graphic"  what will be drawn here one day; a sketch writes it small on the empty frame
 music_from, voice_from: the seconds of the song as the client gave it and of voice/voice.wav that are heard; leave voice_from out for none.
 song: only if this direction wants another one than the client's.
-A sketch lives in directions/ID/ with a copy of the kit, and may have scene files of its own (film.json there, as in edit/src).
+sound: a finished mix of your own (spliced lines, silences, effects), used exactly as it is instead of all that; peaks under -1 dBFS.
+Plain shots show their first source only: a film that lives in its joins, in type or in one long move needs a scene of its own.
+A sketch lives in directions/ID/ with a copy of the kit (delete a file there to get the kit's own back), and may have scene files of its own (film.json there, as in edit/src).
 
 Writes directions/ID.mp4, directions/directions.mp4 (all of them, each after a title card) and directions/compare.jpg.
 """
@@ -62,6 +64,8 @@ def card(d, out):
 
 
 def sound(root, d, length, out):
+    if d.get("sound"):
+        return ff("-i", root / d["sound"], "-af", f"aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{length}", "-ar", 48000, out)
     song = root / d["song"] if d.get("song") else next((p for p in [*sorted((root / "music").glob("source.*")), root / "music/song.wav"] if p.is_file()), None)
     voice = root / "voice/voice.wav"
     talks = voice.is_file() and d.get("voice_from") is not None
@@ -129,7 +133,7 @@ def together(root, ds):
 
 
 def main(root, *ids):
-    root = Path(root)
+    root = Path(root).resolve()
     ds = json.loads((root / "directions/directions.json").read_text())["directions"]
     book = root / "directions" / "made.json"
     made = json.loads(book.read_text()) if book.is_file() else {}

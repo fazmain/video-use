@@ -857,11 +857,12 @@ def three(root):
         return {"id": i, "title": f"Film {i}", "logline": "One sentence.", "feel": "calm", "different": "the order", "risk": "none", "music_from": at, **more}
     a = [shot(1, 0, 4, "a.mp4", 0, 3), shot(2, 4, 8, "b.mp4", 0, 3)]
     a[1]["transition_in"] = {"kind": "dissolve", "length": .5}
-    b = [{"id": "s01", "t0": 0, "t1": 4, "graphic": "a door drawn in one line"}, {"id": "s02", "t0": 4, "t1": 8, "graphic": "black", "text": {"text": "Go.", "typed": True}}]
+    b = [{"id": "s01", "t0": 0, "t1": 4, "graphic": "a door drawn in one line"}, {"id": "s02", "t0": 4, "t1": 8, "text": {"text": "Go.", "typed": True}}]
     c = [{"id": "s01", "t0": 0, "t1": 8, "image": "directions/key.png"}]
     (root / "directions").mkdir(exist_ok=True)
     ff("-f", "lavfi", "-i", "color=0xC04020:s=800x800", "-frames:v", 1, root / "directions/key.png")
-    book = {"directions": [d("A", 0, shots=a), d("B", 1, shots=b), d("C", 0, shots=c, look={"saturation": 0})]}
+    ff("-f", "lavfi", "-i", "sine=300:d=2", "-af", "volume=4", root / "directions/mix.wav")
+    book = {"directions": [d("A", 0, shots=a), d("B", 1, shots=b), d("C", 0, shots=c, sound="directions/mix.wav", look={"saturation": 0})]}
     (root / "directions/directions.json").write_text(json.dumps(book))
     return book
 
@@ -873,7 +874,8 @@ def test_the_client_chooses_between_films_before_one_is_written(project, monkeyp
     r = cli("check", project, "screenplay")
     assert "has not approved the current directions" in r.stdout
     assert "sketch is missing" in cli("check", project, "directions").stdout
-    studio.cmd_sketch(SimpleNamespace(project=project, ids=[]))
+    monkeypatch.chdir(project.parent)
+    studio.cmd_sketch(SimpleNamespace(project=project.name, ids=[]))
     r = cli("check", project, "directions")
     assert r.returncode == 0, r.stdout
     assert abs(studio.duration(project / "directions/directions.mp4") - 33) < .3 and (project / "directions/compare.jpg").is_file()
