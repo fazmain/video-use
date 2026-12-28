@@ -448,3 +448,36 @@ def test_naming_a_curve_changes_how_a_clip_is_shown(project, tmp_path):
     r = cli("sheet", project / "clips/a.mp4", tmp_path / "2.png", "--count", 1)
     assert r.returncode == 0, r.stderr
     assert plain.read_bytes() != (tmp_path / "2.png").read_bytes()
+
+
+def test_subtitles_are_burnt_in_checked_and_redone_alone(tmp_path):
+    cv2 = pytest.importorskip("cv2")
+    env = film_project(tmp_path, {"a.mp4": "sdr"}, [dict(shot(1, 0, 8, "a.mp4", 0, 7.9))])
+    src = tmp_path / "edit/src"
+    (src / "film.json").write_text(json.dumps({"fps": 5, "size": [640, 360], "length": 8, "sound": "music/s.wav", "scenes": [["cuts", 0]],
+                                               "words": {"file": "edit/subtitles.srt", "size": 160}}))
+    env["FILM_H"] = "360"
+    ff("-f", "lavfi", "-i", "color=0x202020:s=640x360:r=5:d=8", tmp_path / "clips/a.mp4")
+    ff("-f", "lavfi", "-i", "sine=d=8", tmp_path / "music/s.wav")
+    srt = tmp_path / "edit/subtitles.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:03,000\nHello\nthere\n\n2\n00:00:05,000 --> 00:00:07,000\nAgain\n")
+
+    def go():
+        r = subprocess.run([sys.executable, "render.py"], cwd=src, env=env, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr + r.stdout
+        return r.stdout
+
+    out = go()
+    film = out.strip().splitlines()[-1]
+    seen = cv2.VideoCapture(film)
+    peak = [f.max() for ok, f in iter(seen.read, (False, None))]
+    assert peak[10] > 200 and peak[2] < 80 and peak[20] < 80 and peak[30] > 200
+    assert "0 segments" in go()
+    srt.write_text(srt.read_text().replace("Again", "Once more"))
+    assert "1 segments" in go()
+    errors, notes = [], []
+    studio.check_words(srt, 8, errors, notes)
+    assert not errors and not [n for n in notes if "LOOK" in n]
+    srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nThis is far too much to read in one second flat\n\n2\n00:00:01,500 --> 00:00:09,000\nx\n")
+    studio.check_words(srt, 8, errors, notes)
+    assert len(errors) == 2

@@ -24,6 +24,10 @@ picture is the fact. Then write `screenplay/SCREENPLAY.md`:
 6. **Rhythm.** Where it holds, where it bursts, and why. Speed only reads against stillness.
 7. **Risks.** What might not work and the fallback.
 
+**Words on screen.** If the client gives a script and nobody speaks it, the words are the voice: write `edit/subtitles.srt` with the plan. People read about 15
+characters a second and not much over 20, so a minute holds about 150 words. Cut the script to fit by dropping sentences, not by rewriting them, and
+say what went. What a picture already shows need not be written as well.
+
 **Prove it.** Build a small, quick, moving test of every big idea and invented transition from the real clips, to the music, in
 `screenplay/tests/`, and look at its frames in order and at thumbnail size. What does not work there is changed or thrown out, and you say so.
 For the climax, compare three designs side by side. Keep the scripts in `tests/build/` for the editor.

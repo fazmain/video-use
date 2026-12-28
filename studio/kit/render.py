@@ -10,7 +10,7 @@ FILM_H=1080 before any of these makes it full size. FILM_WORKERS limits how many
 film.json: {"fps": 30, "size": [1920, 1080], "length": 148.0, "sound": "edit/sound.wav", "scenes": [["s01_open", 0.0], ["s02_fall", 13.2]]}
 A scene is a file beside this one with  class Scene:  __init__(self, times)  and  frame(self, i) -> picture.
 `times` are the film times this segment needs, so load only those stretches. A segment is out of date when its scene, or a file
-beside it that the scene imports or names, or the colour (grade.json) of a clip it loads, has changed.
+beside it that the scene imports or names, or the colour (grade.json) of a clip it loads, or a subtitle in it (words.py), has changed.
 """
 import ast
 import functools
@@ -25,7 +25,7 @@ import sys
 import time
 import traceback
 
-from core import CACHE, FILM, FPS, H, HERE, LENGTH, ROOT, USED, W, Pipe, colour_id, finished, fr, recipe, sheet
+from core import CACHE, FILM, FPS, H, HERE, LENGTH, ROOT, USED, W, WORDS, Pipe, colour_id, finished, fr, recipe, sheet
 
 STEP = 4  # seconds in a segment, about
 DIR = CACHE / f"seg{H}"
@@ -65,7 +65,7 @@ def uses(module, seen=None):
 @functools.lru_cache(None)
 def tag(module):
     h = hashlib.md5(json.dumps([FPS, FILM["size"]]).encode())
-    for name in sorted(uses(module) - {"render.py"}):
+    for name in sorted(uses(module) - {"render.py", "words.py"}):
         h.update((HERE / name).read_bytes())
     return h.hexdigest()[:12]
 
@@ -80,11 +80,11 @@ def fresh(j):
         return False
     mark, *used = t.read_text().split("\n")
     used = json.loads(used[0]) if used else {}
-    return mark == tag(j[0]) and all(colour_id(recipe(c, float(a), float(b))) == k for (c, a, b), k in ((u.split("\t"), k) for u, k in used.items()))
+    return mark == tag(j[0]) + WORDS.mark(*j[1:]) and all(colour_id(recipe(c, float(a), float(b))) == k for (c, a, b), k in ((u.split("\t"), k) for u, k in used.items()))
 
 
 def one(m, x, y):
-    t, p, mark = time.time(), file((m, x, y)), tag(m)
+    t, p, mark = time.time(), file((m, x, y)), tag(m) + WORDS.mark(x, y)
     part = p.with_suffix(".part")
     scene = importlib.import_module(m).Scene([i / FPS for i in range(x, y)])
     pipe = Pipe(part, crf=FILM.get("crf", 14))

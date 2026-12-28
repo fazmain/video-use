@@ -459,6 +459,26 @@ def check_colour(root, shots, errors, notes):
         notes.append("LOOK: the colours have changed since the client approved the rough cut: show them edit/colour-*.jpg")
 
 
+def check_words(path, total, errors, notes):
+    """Subtitles must be readable at the speed they go by."""
+    said = []
+    for block in re.split(r"\n\s*\n", path.read_text(encoding="utf-8-sig").replace("\r", "").strip()):
+        m = re.search(r"([\d:,.]+)\s*-->\s*([\d:,.]+)[^\n]*\n(.+)", block, re.S)
+        if m:
+            said.append([sum(float(x) * k for x, k in zip(t.replace(",", ".").split(":"), (3600, 60, 1))) for t in m.groups()[:2]] + [m[3].strip()])
+        elif block:
+            errors.append(f"{path.name}: cannot read {block[:40]!r}")
+    for (a, b, text), after in zip(said, said[1:] + [None]):
+        rows, short = text.split("\n"), " ".join(text.split())[:40]
+        if not 0 <= a < b <= total + .05 or (after and after[0] < b - .001):
+            errors.append(f"subtitle at {a:.2f} s ({short}) runs into the next one or out of the film")
+        elif len(" ".join(rows)) / (b - a) > 20 or b - a < .8:
+            notes.append(f"LOOK: subtitle at {a:.2f} s goes by too fast to read, {len(' '.join(rows)) / (b - a):.0f} characters a second: {short}")
+        if len(rows) > 2 or max(map(len, rows)) > 44:
+            notes.append(f"LOOK: subtitle at {a:.2f} s is too long for the picture: {short}")
+    notes.append(f"{len(said)} subtitles, {sum(len(s[2].split()) for s in said)} words")
+
+
 def check(root, stage, measure=True):
     """Errors and notes for a stage. Without `measure` the film itself is not played through, which takes minutes."""
     errors, notes = [], []
@@ -522,6 +542,11 @@ def check(root, stage, measure=True):
     errors += e + (check_twins(shots, json.loads(twins.read_text())) if twins.is_file() else [])
     notes.append(f"cut list: {stats}; {on_music(shots, music):.0%} of cuts on the music; motifs: {motifs or 'none'}")
     check_colour(root, shots, errors, notes)
+    words = root / "edit" / "subtitles.srt"
+    if words.is_file() and stage != "screenplay":
+        check_words(words, total, errors, notes)
+        if stage != "rough" and (not (root / "out" / "film.srt").is_file() or (root / "out" / "film.srt").read_bytes() != words.read_bytes()):
+            errors.append("out/film.srt must be the same as edit/subtitles.srt: copy it")
     if stage == "rough":
         film = root / "edit" / "rough.mp4"
         if not film.is_file():

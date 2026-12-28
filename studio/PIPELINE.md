@@ -31,7 +31,9 @@ Stages 2 and 3 run together. Everything else waits for the stage above.
    simply misty are `sdr`. A colour table of the maker or the client (`.cube`) works as a KIND too, and for DJI's D-Log M it is the only way.
 3. Write `BRIEF.md`: first the client's own words, exactly. Then, marked as yours, what follows from them: length, shape, sound, words on screen or
    none, what to avoid, who must be credited. Subtitles and notes land in `client/given/`: say what they are for. Speech in the clips is worth
-   something: tell the logger to find it, and the director to say whether the film uses it.
+   something: tell the logger to find it, and the director to say whether the film uses it. Say too whether the clips' own sound may be heard.
+4. A film under a minute whose script is the client's own may go to them once instead of three times: make it, and show the finished film as the proposal. Log
+   the `decision` and leave the gates open until they answer. The checks will go on saying that the client has not approved; that is true.
 
 ## Giving work out
 - One agent per role, started as `studio:logger`, `studio:music` and so on. Where agents have no types, start one and have it read its card in `agents/`.

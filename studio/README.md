@@ -34,6 +34,10 @@ by the makers' published formulas. The shots of a scene are then balanced to eac
 film. You see every shot before and after with the rough cut. Files often do not say that they are log, so tell it your camera. DJI's D-Log M has no
 published formula: put DJI's `.cube` in the folder. A film comes out in ordinary colour (SDR, Rec.709), not HDR.
 
+## Subtitles
+Give it an `.srt`, or a script to be put on screen when nobody speaks. The words are burnt in and delivered beside the film as `out/film.srt`. The checks
+catch lines that go by too fast to read or overlap.
+
 ## How it is kept honest
 - `studio.py` checks every stage: no footage used twice, cuts on the music, no dangerous flashing, no dark picture on the song's big moments.
 - An approval covers the exact files approved. Change them and it is void.

@@ -23,6 +23,11 @@ files of your own, hardest moments first, and list them in `film.json`. Do not w
 Do this before the rough cut goes to the client, who approves the colour there. Only segments whose colour changed are rendered again. In scene files of
 your own get clips through `load` or `Src`, never from ffmpeg directly, or their colour will be wrong; load 4K clips with `load(clip, a, b, fit(clip))`.
 
+**Subtitles**, if the film has them, live in `edit/subtitles.srt`: at most two lines, about 40 characters each, under 20 characters a second. Name the file in
+`film.json` as `"words": {"file": "edit/subtitles.srt", "size": 46, "y": 0.885}` and the renderer burns them in, over the grain; a changed word redoes only its own
+segment. They need a dark, quiet place to stand: look at each one over its real picture, and darken the picture under it rather than boxing the words.
+Deliver the same file as `out/film.srt`.
+
 **Rough cut** (`edit/rough.json`, `edit/rough.mp4`, 960x540 is enough): every shot in place, in time, with the real transitions at
 least sketched. This is what the client judges the film on, so rhythm first, polish later.
 
@@ -43,6 +48,8 @@ effects, the approved colour, sound design under the music, type, clean head and
 - Look at your work the way a stranger would: a one-frame-a-second sheet of the whole film, and strips of the frames around every cut.
   Fix what you see, then look again. You cannot watch it play, so say so.
 - A clip that is moved, turned or shrunk on black must not show its own edge: nothing bright may end on a straight line inside the frame.
-- Look for painted names and emblems on everything man-made, however small in frame.
+- Look for painted names, printed warnings and emblems on everything man-made, however small in frame.
+- Old films are full of cuts. Look at the whole stretch you take from one (`S sheet FILM OUT.jpg --every`) or a stranger's shot comes along.
+- A passer-by's face near the lens is not yours to use: take another second, or crop.
 - Low-resolution pictures must not look broken: smaller in frame, graded, or grained rather than stretched.
 - Upstream tools: any local open-source tool. No paid or remote services, no stock or generated pictures. Sounds you synthesise are fine; list them.

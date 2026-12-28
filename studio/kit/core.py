@@ -20,6 +20,7 @@ import cv2
 import numpy as np
 
 import curves
+from words import Words
 
 cv2.setNumThreads(1)
 HERE = Path(__file__).resolve().parent
@@ -318,13 +319,16 @@ def grain(f, i, amt=1.):
     return f + (_noise[a:a + H, b:b + W] * k * amt)[:, :, None]
 
 
+WORDS = Words(FILM, ROOT, H, W)
+
+
 def finished(scene, i):
-    """Frame i of a scene as it goes on disk. A scene returns a picture, or (picture, amount of grain)."""
+    """Frame i of a scene as it goes on disk, subtitles on top. A scene returns a picture, or (picture, amount of grain)."""
     r = scene.frame(i)
     f, g = r if isinstance(r, tuple) else (r, 1.)
     if f.shape != (H, W, 3):
         raise ValueError(f"frame {i} is {f.shape}, not {(H, W, 3)}")
-    return np.clip(grain(f.astype(np.float32), i, g) + .5, 0, 255).astype(np.uint8)
+    return np.clip(WORDS.draw(grain(f.astype(np.float32), i, g), i) + .5, 0, 255).astype(np.uint8)
 
 
 class Pipe:
