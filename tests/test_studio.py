@@ -492,3 +492,290 @@ def test_dark_subtitles_on_white(tmp_path, monkeypatch):
     w = Words({"fps": 5, "words": {"file": "w.srt", "size": 200, "dark": [[0, 2]]}}, tmp_path, 180, 320)
     white, black = np.full((180, 320, 3), 235, np.float32), np.zeros((180, 320, 3), np.float32)
     assert w.draw(white, 5).min() < 60 and w.draw(black, 20).max() > 200
+
+
+# --- joins ---
+
+def test_a_film_of_nothing_but_short_cuts_is_called_rough():
+    long = {"a.mp4": 100.0}
+    shots = [shot(i, i, i + 1, "a.mp4", 3 * i + 1, 3 * i + 2) for i in range(12)]
+    err, notes = [], []
+    studio.check_joins(shots, long, err, notes)
+    assert not err and any("feels rough" in n for n in notes)
+    for s in shots[1::2]:
+        s["transition_in"] = {"kind": "light", "length": .5}
+    notes.clear()
+    studio.check_joins(shots, long, err, notes)
+    assert not err and not [n for n in notes if "LOOK" in n]
+    shots[3]["transition_in"] = {"kind": "starwipe"}
+    shots[5]["transition_in"] = {"kind": "dark", "length": 1.6}
+    shots[6]["sources"][0]["in"], shots[7]["sources"][0]["in"] = 18, 0.05
+    studio.check_joins(shots, long, err, notes)
+    assert any("starwipe" in e for e in err) and any("lasts longer" in e for e in err) and any("no footage left" in n for n in notes)
+
+
+def test_a_jump_in_the_light_is_noticed_only_at_plain_cuts():
+    n = studio.W * studio.H
+    frames = [bytes([20] * n)] * 30 + [bytes([200] * n)] * 30
+    s = [shot(1, 0, 1, "a.mp4", 0, 1), shot(2, 1, 2, "b.mp4", 0, 1)]
+    assert studio.jolts(frames, 30, s) == ["1.0"]
+    s[1]["transition_in"] = {"kind": "dissolve"}
+    assert studio.jolts(frames, 30, s) == []
+
+
+def test_every_join_starts_with_one_picture_and_ends_with_the_other(tmp_path):
+    pytest.importorskip("cv2")
+    env = film_project(tmp_path, {}, [])
+    env["FILM_H"] = "180"
+    out = kit(tmp_path, env, """
+import json, numpy as np, joins
+from core import H, W
+y, x = np.mgrid[:H, :W].astype(np.float32)
+a = np.dstack([x / W * 200 + 20] * 3); b = np.dstack([y / H * 200 + 20] * 3)
+more = {"match": {"a": [.3, .5, .2], "b": [.6, .5, .4]}, "push": {"at": [.3, .4]}}
+res = {}
+for k in joins.KINDS:
+    for way in (["left", "right", "up", "down"] if k == "whip" else [""]):
+        shots = [{"id": "a", "t0": 0, "t1": 2}, {"id": "b", "t0": 2, "t1": 4, "transition_in": {"kind": k, "length": 1, "way": way, **more.get(k, {})}}]
+        f = {i: joins.picture(shots, i, lambda s, i: a if s["id"] == "a" else b) for i in range(40, 80)}
+        assert all(v.shape == (H, W, 3) and np.isfinite(v).all() and v.min() > -1 and v.max() < 256 for v in f.values()), k
+        d = lambda p, q: float(np.abs(p - q).mean())
+        res[k + way] = [d(f[40], a), d(f[45], a), d(f[74], b), d(f[79], b), max(d(f[i], f[i + 1]) for i in range(40, 79)), len(joins.shots_at(shots, 60)), len(joins.shots_at(shots, 44))]
+print(json.dumps(res))
+""")
+    assert len(out) == 10
+    for k, (a0, a1, b1, b0, step, during, before) in out.items():
+        assert a0 == b0 == 0 and a1 < 6 and b1 < 6, (k, a1, b1)
+        assert step < 60, (k, step)      # no jump anywhere on the way
+        assert (during, before) == (2, 1)
+
+
+# --- the voice ---
+
+SCRIPT = "The first line is here. Then comes the second one.\n\nAt the end we say goodbye."
+
+
+def spoken(path, words, length, freq=300):
+    """a recording with a tone wherever a word is said, over a little noise; words: (text, from, to)"""
+    np, sf = pytest.importorskip("numpy"), pytest.importorskip("soundfile")
+    t = np.arange(int(length * 48000)) / 48000
+    x = np.random.RandomState(0).normal(0, .001, len(t))
+    for _, a, b in words:
+        x += .3 * np.sin(2 * np.pi * freq * t) * ((t >= a) & (t < b))
+    sf.write(path, x, 48000)
+
+
+def said(text, at, each=.25):
+    return [(w, round(at + k * each, 3), round(at + k * each + each - .03, 3)) for k, w in enumerate(text.split())]
+
+
+def lay(p, recording, words, *args):
+    """voice.py with the words already heard, so that no speech model is needed"""
+    import hashlib
+    (p / "voice").mkdir(exist_ok=True)
+    (p / "voice/heard.json").write_text(json.dumps({"recording": hashlib.sha256(recording.read_bytes()).hexdigest()[:16], "words": [list(w) for w in words]}))
+    if not (p / "voice/sound.json").exists():
+        (p / "voice/sound.json").write_text('{"noise": 0, "pitch": 0}')      # the noise model would have to be fetched
+    return subprocess.run([sys.executable, str(TOOL.with_name("voice.py")), str(p), str(recording), *map(str, args)], capture_output=True, text=True)
+
+
+TAKE = said("The first line", 1) + said("The first line is here.", 3) + said("Then comes the second one.", 4.6) + said("um", 7) \
+    + said("At the and we say goodbye.", 12)
+
+
+def test_voice_keeps_the_good_takes_and_later_recordings_keep_the_times(tmp_path):
+    np, sf = pytest.importorskip("numpy"), pytest.importorskip("soundfile")
+    p = tmp_path / "p"
+    p.mkdir()
+    (tmp_path / "script.txt").write_text(SCRIPT)
+    spoken(tmp_path / "one.wav", TAKE, 15)
+    r = lay(p, tmp_path / "one.wav", TAKE, "--script", tmp_path / "script.txt")
+    assert r.returncode == 0, r.stderr
+    assert "left out: 1.0 s: The first line" in r.stdout and "um" in r.stdout
+    first = json.loads((p / "voice/lines.json").read_text())["lines"]
+    assert [x["text"] for x in first] == ["The first line is here.", "Then comes the second one.", "At the end we say goodbye."]
+    assert abs(first[0]["from"] - 3) < .05 and abs(first[2]["to"] - 13.47) < .05            # the good take, to its real end
+    assert first[0]["at"] == .8 and first[2]["at"] - first[1]["film"][-1][2] < 2.7          # the long hole is closed
+    x, sr = sf.read(p / "voice/voice.wav")
+    loud = lambda a, b: float(np.abs(x[int(a * sr):int(b * sr)]).mean())
+    a, b = first[1]["film"][-1][2], first[2]["at"]
+    assert loud(first[2]["at"] + .02, first[2]["at"] + .2) > 30 * loud(a + .2, b - .1)
+    subs, bad = studio.read_srt(p / "edit/subtitles.srt")
+    assert not bad and " ".join(" ".join(s[2].split()) for s in subs) == " ".join(SCRIPT.split())
+
+    # a later reading: other pauses, a little slower
+    again = said("The first line is here.", .5, .265) + said("Then comes the second one.", 4, .24) + said("At the end we say goodbye.", 6, .4)
+    spoken(tmp_path / "two.wav", again, 10)
+    r = lay(p, tmp_path / "two.wav", again)
+    assert r.returncode == 0, r.stderr
+    second = json.loads((p / "voice/lines.json").read_text())["lines"]
+    assert [x["at"] for x in second] == [x["at"] for x in first]
+    assert abs(second[0]["film"][-1][2] - first[0]["film"][-1][2]) < .03                    # fitted
+    assert second[2]["bend"] == .92                                                         # and never bent further than this
+
+    # a time changed by hand is followed without a recording
+    book = json.loads((p / "voice/lines.json").read_text())
+    book["lines"][2]["at"] += 1
+    (p / "voice/lines.json").write_text(json.dumps(book))
+    r = subprocess.run([sys.executable, str(TOOL.with_name("voice.py")), str(p)], capture_output=True, text=True)
+    assert r.returncode == 0 and abs(studio.read_srt(p / "edit/subtitles.srt")[0][-1][0] - book["lines"][2]["at"]) < .01
+
+
+def test_another_script_does_not_take_the_old_times(tmp_path):
+    pytest.importorskip("soundfile")
+    p = tmp_path / "p"
+    p.mkdir()
+    spoken(tmp_path / "one.wav", TAKE, 15)
+    (tmp_path / "s.txt").write_text(SCRIPT)
+    (tmp_path / "t.txt").write_text("Then comes the second one. The first line is here.")
+    assert lay(p, tmp_path / "one.wav", TAKE, "--script", tmp_path / "s.txt").returncode == 0
+    before = (p / "voice/lines.json").read_text()
+    r = lay(p, tmp_path / "one.wav", TAKE, "--script", tmp_path / "t.txt")
+    assert r.returncode and "--fresh" in r.stderr and (p / "voice/lines.json").read_text() == before
+
+
+def test_music_makes_room_for_the_voice_and_the_checks_follow(project, tmp_path):
+    np, sf = pytest.importorskip("numpy"), pytest.importorskip("soundfile")
+    pytest.importorskip("scipy")
+    words = said("One short line.", .3, .3)
+    spoken(tmp_path / "v.wav", words, 2, 700)
+    (tmp_path / "s.txt").write_text("One short line.")
+    assert any("not been found" in e for e in _with_recording(project))
+    assert lay(project, tmp_path / "v.wav", words, "--script", tmp_path / "s.txt", "--start", .4).returncode == 0
+    shots = json.loads((project / "edit/rough.json").read_text())["shots"]
+
+    def voice():
+        err, notes = [], []
+        studio.check_voice(project, shots, 2, err, notes, "rough")
+        return err, notes
+
+    assert any("mix.py" in e for e in voice()[0])
+    assert cli("kit", project).returncode == 0
+    r = subprocess.run([sys.executable, "mix.py"], cwd=project / "edit/src", capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert json.loads((project / "edit/src/film.json").read_text())["sound"] == "edit/sound.wav"
+    err, notes = voice()
+    assert not err, err
+    x, sr = sf.read(project / "edit/sound.wav")
+    x = x[:, 0]
+
+    def tone(a, b, f=440):
+        k = np.arange(int(a * sr), int(b * sr))
+        return abs((x[k] * np.exp(-2j * np.pi * f * k / sr) * np.hanning(len(k))).mean())
+    assert len(x) == 2 * sr and np.abs(x).max() < .9
+    assert 20 * np.log10(tone(.6, 1.1, 700) / tone(.6, 1.1)) > 9                            # the voice is over the music
+    # subtitles that went out of step, and a voice that is longer than the film
+    srt = project / "edit/subtitles.srt"
+    srt.write_text(srt.read_text().replace("00:00:00,400", "00:00:01,200"))
+    assert any("in step" in e for e in voice()[0])
+    errs = []
+    studio.check_voice(project, shots, 1.2, errs, [], "rough")
+    assert any("too late" in e for e in errs)
+
+
+def _with_recording(p):
+    (p / "voice").mkdir()
+    (p / "voice/recording.wav").write_bytes(b"x")
+    return studio.check(p, "brief")[0]
+
+
+def test_a_voice_among_the_files_is_not_taken_for_the_song(tmp_path):
+    (tmp_path / "in").mkdir()
+    ff("-f", "lavfi", "-i", "testsrc=s=320x180:r=30:d=1", tmp_path / "in/a.mp4")
+    for f in ("song", "me"):
+        ff("-f", "lavfi", "-i", "sine=440:d=1", tmp_path / f"in/{f}.wav")
+    assert "--voice" in cli("init", tmp_path / "p", "--clips", tmp_path / "in").stderr
+    r = cli("init", tmp_path / "p", "--clips", tmp_path / "in", "--voice", tmp_path / "in/me.wav")
+    assert r.returncode == 0 and "song.wav" in r.stdout and (tmp_path / "p/voice/recording.wav").exists()
+
+
+def polisher(monkeypatch):
+    pytest.importorskip("scipy")
+    pytest.importorskip("soundfile")
+    monkeypatch.syspath_prepend(str(TOOL.parent))
+    import polish
+    return polish
+
+
+def test_pitch_correction_takes_cracks_and_leaves_a_healthy_melody(monkeypatch):
+    polish = polisher(monkeypatch)
+    import numpy as np
+    t = np.arange(0, 2, .01)
+    melody = 3 * np.sin(2 * np.pi * 1.2 * t) - 1.5 * t                                      # accents, and a sentence that falls
+    assert np.abs(polish.correction(t, melody, float(np.median(melody)), .4, 1)).max() < .35
+    crack = 9 * np.exp(-((t - 1) / .06) ** 2)
+    moved = polish.correction(t, melody + crack, float(np.median(melody)), .4, 1)
+    assert moved[100] < -2 and np.abs(moved[(t < .7) | (t > 1.3)]).max() < .35
+    slip = melody + 12 * ((t > .5) & (t < .6))                                              # the tracker's own mistake
+    assert np.abs(polish.correction(t, slip, float(np.median(melody)), .4, 1)[(t > .51) & (t < .59)]).max() == 0
+    assert polish.correction(t, melody + 6, 6., .4, 1).mean() < -1                          # a line read far too high
+    assert np.abs(polish.correction(t, melody + crack, 0., 0, 1)).max() == 0
+
+
+def test_a_dull_uneven_recording_is_evened_out_and_nothing_moves_in_time(monkeypatch, tmp_path):
+    polish = polisher(monkeypatch)
+    import numpy as np
+    from scipy.signal import butter, sosfilt
+    sr, r = polish.SR, np.random.RandomState(0)
+    lines, x = [(.5, 1.5), (2, 3), (3.5, 4.5)], np.zeros(5 * 48000)
+    for (a, b), loud in zip(lines, (.3, .04, .3)):
+        x[int(a * sr):int(b * sr)] = loud * r.normal(size=int(b * sr) - int(a * sr))
+    dull = sosfilt(butter(2, 450, "low", fs=sr, output="sos"), x).astype(np.float32)
+    y, told = polish.polish(dull, lines, {"noise": 0, "pitch": 0}, tmp_path / "ba.wav")
+    assert len(y) == len(dull) and (tmp_path / "ba.wav").is_file()
+    part = lambda v, k: v[int(lines[k][0] * sr):int(lines[k][1] * sr)]
+    gap = lambda v: polish.level(part(v, 0)) - polish.level(part(v, 1))
+    assert gap(dull) > 15 and gap(y) < gap(dull) - 7
+    lift = told["tone_db"]
+    assert lift[4000] - lift[400] > 3 and max(lift.values()) <= 6
+    first = lambda v: np.flatnonzero(np.abs(v) > .1 * np.abs(v).max())[0] / sr
+    assert abs(first(y) - first(dull)) < .004
+    with pytest.raises(SystemExit):
+        polish.polish(dull, lines, {"pich": 1})
+
+
+def test_a_deeper_voice_keeps_its_length(monkeypatch):
+    polish = polisher(monkeypatch)
+    parselmouth = pytest.importorskip("parselmouth")
+    import numpy as np
+    t = np.arange(48000 * 2) / 48000
+    x = np.zeros(len(t))
+    for h in range(1, 20):
+        x += np.sin(2 * np.pi * 150 * h * t) / h * .05
+    y, told = polish.tune(x, [(.2, 1.8)], 0, shift=-2)
+    f = parselmouth.Sound(y[24000:72000], 48000).to_pitch().selected_array["frequency"]
+    assert len(y) == len(x) and abs(np.median(f[f > 0]) - 150 * 2 ** (-2 / 12)) < 1.5
+
+
+def test_noise_goes_and_the_voice_stays(monkeypatch):
+    polish = polisher(monkeypatch)
+    build = polish.BUILDS.get((polish.platform.system(), polish.platform.machine()))
+    if not build or not (Path.home() / ".cache/studio/bin" / f"deep-filter-{build[0]}").is_file():
+        pytest.skip("the noise model was never fetched here")
+    import numpy as np
+    x = np.random.RandomState(0).normal(0, .02, 3 * 48000)
+    y = polish.quieten(x, .8)
+    assert len(y) == len(x) and -45 < polish.level(y[48000:]) - polish.level(x[48000:]) < -15
+
+
+def test_a_new_producer_finds_what_was_said_and_decided(project, tmp_path):
+    cli("note", project, "decision", "no words on the last picture", "--who", "director")
+    cli("gate", project, "screenplay", "changes", "--by", "Client", "--note", "the cuts are too rough")
+    out = cli("status", project).stdout
+    assert "the cuts are too rough" in out and "no words on the last picture" in out
+    env = dict(os.environ, STUDIO_CLIENT=str(tmp_path / "me" / "client.md"))
+    go = lambda *a: subprocess.run([sys.executable, str(TOOL), "client", *a], env=env, capture_output=True, text=True).stdout
+    assert "nothing is known" in go()
+    go("likes long quiet shots")
+    assert "likes long quiet shots" in go()
+
+
+def test_every_role_is_on_the_line_and_every_command_in_the_books_exists():
+    here = TOOL.parent
+    line = (here / "PIPELINE.md").read_text()
+    for card in (here / "agents").glob("*.md"):
+        assert f"agents/{card.name}" in line, card.name
+    import re
+    commands = set(re.findall(r'add_parser\("(\w+)"\)', TOOL.read_text()))
+    for f in [here / "PIPELINE.md", *(here / "agents").glob("*.md")]:
+        assert set(re.findall(r"`S (\w+)", f.read_text())) <= commands, f.name

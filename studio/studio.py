@@ -2,9 +2,10 @@
 """studio: the production line for agent-made films. Standard library + ffmpeg only.
 
   studio.py setup                         installs the measuring tools in their own place; prints the Python to use and this machine's limits
-  studio.py init   PROJECT --clips DIR [--song FILE] [--brief FILE|TEXT] [--hand-over GATE,GATE]
+  studio.py init   PROJECT --clips DIR [--song FILE] [--voice FILE] [--brief FILE|TEXT] [--hand-over GATE,GATE]
                                           the song may lie among the clips; --hand-over names the gates a stand-in may decide
-  studio.py status PROJECT
+  studio.py status PROJECT                where the film stands, the client's last words and the last decisions: enough for a new producer to go on
+  studio.py client [TEXT]                 what is known of the client's taste, from film to film; with TEXT, adds to it
   studio.py check  PROJECT STAGE          stages: brief log music screenplay rough final review
   studio.py twins  PROJECT                finds the same footage hiding in two clips; writes log/twins.json
   studio.py kit    PROJECT                puts the render kit in edit/src/, with the approved screenplay already playing as plain cuts
@@ -12,6 +13,9 @@
   studio.py sheet  FILM OUT.jpg --every --from S --to S         every frame, large, eight to a sheet: for fast moments
                                           (clips recorded in HDR or a camera's log curve are shown as they are meant to look)
   studio.py colour PROJECT CLIP|all KIND  says how clips were recorded, when the files do not: sdr hlg pq slog3 vlog ... or a .cube file
+  studio.py voice  PROJECT [RECORDING] [--script FILE] [--fresh]
+                                          a voiceover: finds its words, keeps the best take of each line, cleans it, writes voice/ and the
+                                          subtitles. A later recording takes the times of the first, so the picture stays in step
   studio.py note   PROJECT KIND TEXT --who NAME [--data JSON] [--file PATH ...]
                                           kinds: start done decision problem fix lesson cost human
   studio.py journal PROJECT               writes JOURNAL.md, the whole production in order
@@ -21,7 +25,7 @@
 A stage can only pass once everything before it has passed, and an approval is tied to the exact files
 approved: change the screenplay and its approval is void. Every check and gate writes itself into the journal.
 """
-import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
+import argparse, hashlib, json, math, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from operator import mul
 from pathlib import Path
@@ -385,7 +389,7 @@ def on_music(shots, music):
     return sum(min(abs(c - m) for m in marks) <= 0.05 for c in cuts) / len(cuts)
 
 
-def check_film(path, total, errors, notes, full, sections=()):
+def check_film(path, total, errors, notes, full, sections=(), shots=()):
     info = probe(path)
     if not info:
         errors.append(f"missing or unreadable {path}")
@@ -407,6 +411,9 @@ def check_film(path, total, errors, notes, full, sections=()):
         notes.append(f"picture frozen from {float(a):.2f} s: is it intended?")
     frames = thumbs(path, 30)
     notes += [f"LOOK: {m}" for m in missed_moments(frames, 30, sections) + cut_edges(path)]
+    blows = jolts(frames, 30, shots)
+    if blows:
+        notes.append(f"LOOK: the light jumps at the plain cuts at {', '.join(blows[:10])} s: meant, or should the shots be joined?")
     for t in flashes(frames, 30):
         (errors if full else notes).append(f"flashing around {t} s: more than three flashes in a second can trigger seizures")
     loud = re.findall(r"I:\s+(-?[\d.]+) LUFS", r)
@@ -415,6 +422,99 @@ def check_film(path, total, errors, notes, full, sections=()):
         notes.append(f"loudness {loud[-1]} LUFS, true peak {peak[-1] if peak else '?'} dBFS")
     if full and peak and float(peak[-1]) > -0.5:
         errors.append(f"true peak {peak[-1]} dBFS will clip; keep it at or under -1")
+
+
+def hard(shot):
+    j = shot.get("transition_in") or "cut"
+    return str(j.get("kind", "cut") if isinstance(j, dict) else j).lower().startswith("cut")
+
+
+def check_joins(shots, clip_len, errors, notes):
+    """How the shots hand over. A film of short shots and nothing but cuts feels rough, however well each cut lies on the beat."""
+    known = set(re.findall(r'"(\w+)": \w+', (Path(__file__).parent / "kit" / "joins.py").read_text().split("KINDS = {")[1].split("}")[0])) | {"cut"}
+    for a, b in zip([None] + shots, shots):
+        j = b.get("transition_in")
+        if not isinstance(j, dict):
+            continue
+        if j.get("kind", "cut") not in known:
+            errors.append(f"{b.get('id')}: no join called {j.get('kind')!r}; there are {', '.join(sorted(known))}")
+        half = float(j.get("length", .6)) / 2
+        if a is None or hard(b):
+            continue
+        for s, end in ((a, True), (b, False)):
+            if half * 2 > float(s["t1"]) - float(s["t0"]):
+                errors.append(f"{b.get('id')}: the join lasts longer than {s.get('id')}")
+            if not s.get("sources"):
+                continue
+            c = s["sources"][0]
+            more = half * (float(c["out"]) - float(c["in"])) / max(float(s["t1"]) - float(s["t0"]), .01)
+            if (float(c["out"]) + more > clip_len.get(c.get("clip"), 1e9) + .1) if end else (float(c["in"]) - more < -.1):
+                notes.append(f"LOOK: {c.get('clip')} has no footage left under the join into {b.get('id')}: the picture will stand still there")
+    cuts = [b for b in shots[1:] if hard(b)]
+    lens = sorted(float(s["t1"]) - float(s["t0"]) for s in shots)
+    if shots[1:]:
+        notes.append(f"{len(shots) - 1} joins, {len(cuts)} of them plain cuts")
+    if len(shots) > 7 and len(cuts) > .75 * (len(shots) - 1) and lens[len(lens) // 2] < 3:
+        notes.append(f"LOOK: {len(cuts)} of {len(shots) - 1} joins are plain cuts between shots of about {lens[len(lens) // 2]:.1f} s. Unless the music or "
+                     "the brief asks for that, it feels rough: hold shots longer, or join them (joins.py)")
+
+
+def jolts(frames, fps, shots):
+    """Plain cuts where the light of the whole picture jumps: the eye feels them as a blow."""
+    out = []
+    for s in shots[1:]:
+        k = math.floor(float(s["t0"]) * fps + 1e-4)
+        if hard(s) and 2 < k < len(frames) - 3:
+            a, b = (sum(frames[q]) / len(frames[q]) for q in (k - 2, k + 2))
+            if abs(b - a) > 45:
+                out.append(f"{float(s['t0']):.1f}")
+    return out
+
+
+def check_voice(root, shots, total, errors, notes, stage):
+    """With a voiceover the voice leads: cuts breathe with it, music makes room for it and the subtitles say what it says."""
+    if not list((root / "voice").glob("*")):
+        return
+    book = root / "voice" / "lines.json"
+    if not book.is_file():
+        errors.append(f"there is a voice recording but its words have not been found: studio.py voice {root} RECORDING")
+        return
+    book = json.loads(book.read_text())
+    lines = book["lines"]
+    if book.get("missing"):
+        notes.append(f"LOOK: not in the recording: {' | '.join(book['missing'])[:200]}")
+    end = lines[-1]["film"][-1][2]
+    if total and end > total - .3:
+        errors.append(f"the voice ends at {end:.2f} s, too late for a film of {total:.2f} s")
+    if stage in ("brief", "music") or not shots:
+        return
+    inside = [float(s["t0"]) for s in shots[1:] if any(v["film"][0][1] + .15 < float(s["t0"]) < v["film"][-1][2] - .15 for v in lines)]
+    split = [t for t in inside if hard(next(s for s in shots if float(s["t0"]) == t))
+             and any(a + .06 < t < b - .06 for v in lines for _, a, b in v["film"])]
+    notes.append(f"voice: {len(lines)} lines until {end:.1f} s; {len(shots) - 1 - len(inside)} of {len(shots) - 1} picture changes lie between lines")
+    if len(inside) > .5 * max(len(shots) - 1, 1):
+        notes.append("LOOK: most picture changes come in the middle of a sentence; let the picture change where the voice breathes")
+    if split:
+        notes.append(f"LOOK: plain cuts in the middle of a word at {', '.join(f'{t:.2f}' for t in split[:8])} s")
+    words = root / "edit" / "subtitles.srt"
+    if words.is_file():
+        bare = lambda w: re.sub(r"[^\w]+", "", w.lower())
+        spoken = [(bare(w), a) for v in lines for w, a, _ in v["film"]]
+        shown = [(bare(w), a if k == 0 else None) for a, _, text in read_srt(words)[0] for k, w in enumerate(x for x in text.split() if bare(x))]
+        if [w for w, _ in spoken] != [w for w, _ in shown]:
+            notes.append("LOOK: the subtitles do not say the same as the voice")
+        elif any(a is not None and abs(a - b) > .35 for (_, b), (_, a) in zip(spoken, shown)):
+            errors.append(f"the subtitles are not in step with the voice: run studio.py voice {root} again")
+    if stage != "screenplay":
+        report, voice = root / "edit" / "mix-report.json", root / "voice" / "voice.wav"
+        mix = json.loads(report.read_text()) if report.is_file() else {}
+        if not voice.is_file() or mix.get("voice") != hashlib.sha256(voice.read_bytes()).hexdigest()[:16]:
+            errors.append("the film's sound was not mixed from this voice: run mix.py, then render.py --finish")
+        else:
+            over = mix["voice_over_the_rest_db"]
+            notes.append(f"the voice is {min(over):.0f} to {max(over):.0f} dB over music and effects")
+            if min(over) < 9:
+                notes.append(f"LOOK: line {lines[over.index(min(over))]['n']} is hard to hear over the music")
 
 
 def lookalikes(path, shots, motifs=()):
@@ -459,15 +559,22 @@ def check_colour(root, shots, errors, notes):
         notes.append("LOOK: the colours have changed since the client approved the rough cut: show them edit/colour-*.jpg")
 
 
-def check_words(path, total, errors, notes):
-    """Subtitles must be readable at the speed they go by."""
-    said = []
+def read_srt(path):
+    """([[from, to, text]], blocks that make no sense)"""
+    said, bad = [], []
     for block in re.split(r"\n\s*\n", path.read_text(encoding="utf-8-sig").replace("\r", "").strip()):
         m = re.search(r"([\d:,.]+)\s*-->\s*([\d:,.]+)[^\n]*\n(.+)", block, re.S)
         if m:
             said.append([sum(float(x) * k for x, k in zip(t.replace(",", ".").split(":"), (3600, 60, 1))) for t in m.groups()[:2]] + [m[3].strip()])
         elif block:
-            errors.append(f"{path.name}: cannot read {block[:40]!r}")
+            bad.append(block[:40])
+    return said, bad
+
+
+def check_words(path, total, errors, notes):
+    """Subtitles must be readable at the speed they go by."""
+    said, bad = read_srt(path)
+    errors += [f"{path.name}: cannot read {b!r}" for b in bad]
     for (a, b, text), after in zip(said, said[1:] + [None]):
         rows, short = text.split("\n"), " ".join(text.split())[:40]
         if not 0 <= a < b <= total + .05 or (after and after[0] < b - .001):
@@ -489,6 +596,7 @@ def check(root, stage, measure=True):
         for f in ("BRIEF.md", "clips.tsv"):
             if not (root / f).is_file() or not (root / f).stat().st_size:
                 errors.append(f"missing {f}")
+        check_voice(root, [], 0, errors, notes, stage)
         return errors, notes
     clip_len = clips(root)
     if stage == "log":
@@ -527,6 +635,7 @@ def check(root, stage, measure=True):
             errors.append("missing music/song.wav (the edit of the song the film is cut to)")
         elif abs(duration(song) - total) > 0.05:
             errors.append(f"music/song.wav runs {duration(song):.2f} s, map.json says {total:.2f}")
+        check_voice(root, [], total, errors, notes, stage)
         return errors, notes
     play = load(root / "screenplay" / "shots.json", errors) or {}
     motifs = play.get("motifs", [])
@@ -541,6 +650,9 @@ def check(root, stage, measure=True):
     twins = root / "log" / "twins.json"
     errors += e + (check_twins(shots, json.loads(twins.read_text())) if twins.is_file() else [])
     notes.append(f"cut list: {stats}; {on_music(shots, music):.0%} of cuts on the music; motifs: {motifs or 'none'}")
+    if not e:
+        check_joins(shots, clip_len, errors, notes)
+        check_voice(root, shots, total, errors, notes, stage)
     check_colour(root, shots, errors, notes)
     words = root / "edit" / "subtitles.srt"
     if words.is_file() and stage != "screenplay":
@@ -552,13 +664,13 @@ def check(root, stage, measure=True):
         if not film.is_file():
             errors.append("missing edit/rough.mp4")
         elif measure:
-            check_film(film, total, errors, notes, full=False, sections=music.get("sections", []))
+            check_film(film, total, errors, notes, full=False, sections=music.get("sections", []), shots=shots)
     if stage in ("final", "review"):
         film = root / "out" / "film.mp4"
         if not film.is_file():
             errors.append("missing out/film.mp4")
         elif measure:
-            check_film(film, total, errors, notes, full=True, sections=music.get("sections", []))
+            check_film(film, total, errors, notes, full=True, sections=music.get("sections", []), shots=shots)
             notes += lookalikes(film, shots, motifs)
         if not (root / "out" / "CREDITS.txt").is_file():
             notes.append("no out/CREDITS.txt: must anyone be credited, for the music or the pictures?")
@@ -573,21 +685,43 @@ def check(root, stage, measure=True):
     return errors, notes
 
 
-def cmd_setup(a):
-    missing = [t for t in ("ffmpeg", "ffprobe") if not shutil.which(t)]
-    if missing:
-        sys.exit(f"install ffmpeg first ({', '.join(missing)} not found): apt install ffmpeg, or brew install ffmpeg")
+def measuring(extra=None):
+    """The Python with the measuring tools; `extra` names one more list of packages, wanted only by some films."""
     home = Path(os.environ.get("STUDIO_HOME") or Path.home() / ".cache" / "studio") / "venv"
     py = home / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    need = Path(__file__).parent / "requirements.txt"
-    done = home / "installed.txt"
-    if not done.is_file() or done.read_text() != need.read_text():
-        for cmd in ([sys.executable, "-m", "venv", str(home)], [str(py), "-m", "pip", "install", "-q", "-r", str(need)]):
+    for name in ["requirements.txt"] + ([extra] if extra else []):
+        need, done = Path(__file__).parent / name, home / ("installed.txt" if name == "requirements.txt" else f"installed-{name}")
+        if done.is_file() and done.read_text() == need.read_text():
+            continue
+        for cmd in ([] if py.exists() else [[sys.executable, "-m", "venv", str(home)]]) + [[str(py), "-m", "pip", "install", "-q", "-r", str(need)]]:
             r = run(cmd)
             if r.returncode:
                 sys.exit(f"{' '.join(cmd)} failed:\n{(r.stderr or r.stdout)[-1500:]}")
         done.write_text(need.read_text())
-    print(f"python: {py}\ncores: {os.cpu_count()}")
+    return py
+
+
+def cmd_voice(a):
+    root = Path(a.project)
+    if not (root / "clips.tsv").is_file():
+        sys.exit(f"{root} is not a project: studio.py init comes first")
+    given = sorted((root / "voice").glob("recording.*"))
+    recording = a.recording or (str(given[0]) if given and not (root / "voice" / "lines.json").is_file() else None)
+    cmd = [str(measuring("voice-requirements.txt")), str(Path(__file__).with_name("voice.py")), str(root)] + ([recording] if recording else [])
+    for k in ("script", "language", "model", "start"):
+        cmd += [f"--{k}", str(getattr(a, k))] if getattr(a, k) is not None else []
+    r = subprocess.run(cmd + (["--fresh"] if a.fresh else []), stdout=subprocess.PIPE, text=True)
+    print(r.stdout, end="")
+    if r.returncode:
+        sys.exit(r.returncode)
+    record(root, "done", "studio", f"voice laid out from {Path(recording).name if recording else 'lines.json'}", notes=r.stdout.splitlines())
+
+
+def cmd_setup(a):
+    missing = [t for t in ("ffmpeg", "ffprobe") if not shutil.which(t)]
+    if missing:
+        sys.exit(f"install ffmpeg first ({', '.join(missing)} not found): apt install ffmpeg, or brew install ffmpeg")
+    print(f"python: {measuring()}\ncores: {os.cpu_count()}")
     if hasattr(os, "sysconf") and "SC_PHYS_PAGES" in os.sysconf_names:
         print(f"memory: {os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') / 2**30:.0f} GB")
     print(f"disk free here: {shutil.disk_usage('.').free / 2**30:.0f} GB")
@@ -601,12 +735,15 @@ def cmd_init(a):
         sys.exit(f"{src} is not a folder")
     here = [p for p in sorted(src.rglob("*")) if p.is_file() and root.resolve() not in p.resolve().parents
             and not any(x.startswith(".") for x in p.relative_to(src).parts)]
-    files = [p for p in here if p.suffix.lower() in VIDEO]
-    songs = [Path(a.song)] if a.song else [p for p in here if p.suffix.lower() in SOUND]
+    voice = Path(a.voice).resolve() if a.voice else None
+    if voice and (not voice.is_file() or not any(s["codec_type"] == "audio" for s in probe(voice).get("streams", []))):
+        sys.exit(f"{a.voice} is not a readable recording")
+    files = [p for p in here if p.suffix.lower() in VIDEO and p.resolve() != voice]
+    songs = [Path(a.song)] if a.song else [p for p in here if p.suffix.lower() in SOUND and p.resolve() != voice]
     if not files:
         sys.exit(f"no video files in {src}")
     if len(songs) != 1:
-        sys.exit("name the song with --song" + (", one of: " + ", ".join(str(p) for p in songs) if songs else ": there is no sound file among the clips"))
+        sys.exit("name the song with --song, and a voiceover with --voice" + (", one of: " + ", ".join(str(p) for p in songs) if songs else ": there is no sound file among the clips"))
     if not songs[0].is_file() or not any(s["codec_type"] == "audio" for s in probe(songs[0]).get("streams", [])):
         sys.exit(f"{songs[0]} is not a readable sound file")
     handed = [g for g in a.hand_over.replace(" ", "").split(",") if g]
@@ -631,6 +768,9 @@ def cmd_init(a):
         rows.append(f"{name}\t{float(info['format']['duration']):.3f}\t{v['width']}\t{v['height']}\t{n / (m or 1):.3f}\t{sound}\t{colours[name]}")
     (root / "clips.tsv").write_text("\n".join(rows) + "\n")
     (root / "music" / ("source" + songs[0].suffix)).symlink_to(songs[0].resolve())
+    if voice:
+        (root / "voice").mkdir()
+        (root / "voice" / ("recording" + voice.suffix)).symlink_to(voice)
     words = [p for p in here if p.suffix.lower() in WORDS]
     for p in words:  # subtitles, transcripts, notes and colour tables that came with the clips
         (root / "client" / "given").mkdir(exist_ok=True)
@@ -844,18 +984,38 @@ def cmd_status(a):
                                  else "approval void, files changed" if g else "waiting for the client")
         print(f"{'ok ' if not errors else '...'} {s:<11}{gate}{'  ' + errors[0] if errors else ''}")
     print("The films were not measured here; `check` does that.")
+    log = root / "journal.jsonl"
+    events = [json.loads(x) for x in log.read_text().splitlines()] if log.is_file() else []
+    for title, kinds, n in (("the client, last", ("gate", "human"), 3), ("decided, last", ("decision",), 5), ("open or solved problems, last", ("problem", "fix"), 4)):
+        some = [e for e in events if e["kind"] in kinds][-n:]
+        if some:
+            print(f"\n{title}:")
+        for e in some:
+            print(f"- {e['at'][:16].replace('T', ' ')} {e['who']}: {e['text']}{' | ' + e['note'] if e.get('note') else ''}")
+
+
+def cmd_client(a):
+    book = Path(os.environ.get("STUDIO_CLIENT") or Path.home() / ".claude" / "studio" / "client.md")
+    if a.text:
+        book.parent.mkdir(parents=True, exist_ok=True)
+        with open(book, "a", encoding="utf-8") as f:
+            f.write(f"- {time.strftime('%Y-%m-%d', time.gmtime())}: {a.text}\n")
+    print(f"{book}:\n{book.read_text(encoding='utf-8')}" if book.is_file() else f"nothing is known yet ({book})")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(required=True)
     p = sub.add_parser("init"); p.add_argument("project"); p.set_defaults(f=cmd_init)
-    p.add_argument("--clips", required=True); p.add_argument("--song"); p.add_argument("--brief"); p.add_argument("--hand-over", default="")
+    p.add_argument("--clips", required=True); p.add_argument("--song"); p.add_argument("--voice"); p.add_argument("--brief"); p.add_argument("--hand-over", default="")
     p = sub.add_parser("setup"); p.set_defaults(f=cmd_setup)
     p = sub.add_parser("status"); p.add_argument("project"); p.set_defaults(f=cmd_status)
     p = sub.add_parser("note"); p.add_argument("project"); p.add_argument("kind", choices=KINDS); p.add_argument("text"); p.set_defaults(f=cmd_note)
     p.add_argument("--who", required=True); p.add_argument("--data"); p.add_argument("--file", action="append", default=[]); p.add_argument("--at")
     p = sub.add_parser("colour"); p.add_argument("project"); p.add_argument("clip"); p.add_argument("kind"); p.set_defaults(f=cmd_colour)
+    p = sub.add_parser("voice"); p.add_argument("project"); p.add_argument("recording", nargs="?"); p.set_defaults(f=cmd_voice)
+    p.add_argument("--script"); p.add_argument("--language"); p.add_argument("--model"); p.add_argument("--start", type=float); p.add_argument("--fresh", action="store_true")
+    p = sub.add_parser("client"); p.add_argument("text", nargs="?"); p.set_defaults(f=cmd_client)
     p = sub.add_parser("twins"); p.add_argument("project"); p.set_defaults(f=cmd_twins)
     p = sub.add_parser("kit"); p.add_argument("project"); p.set_defaults(f=cmd_kit)
     p = sub.add_parser("sheet"); p.add_argument("film"); p.add_argument("out"); p.set_defaults(f=cmd_sheet)

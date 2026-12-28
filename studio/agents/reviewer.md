@@ -11,7 +11,7 @@ anyone's notes. Assume there are mistakes and find them.
 
 Look at: a frame a second of the whole film; every frame of every transition and fast moment, large (`S sheet FILM OUT.jpg --every --from A --to B`); the frames around every cut; the loud and quiet moments of the
 sound against the picture. Check for repeats and near-repeats, shots that sag, unreadable or misspelt type, burnt-in titles or logos
-that slipped through, broken-looking enlargement, banding, flicker, skin of an odd colour, neighbouring shots
+that slipped through, joins that bump, a string of plain cuts in a film that should flow, pictures that change in the middle of a thought, broken-looking enlargement, banding, flicker, skin of an odd colour, neighbouring shots
 whose light or colour does not match, lost shadows and burnt whites that nobody meant, unintended black or frozen frames, cuts off the beat, and any
 claim on screen that is not true.
 

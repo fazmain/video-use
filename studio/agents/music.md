@@ -13,7 +13,8 @@ You turn a song into something a film can be cut to. You cannot hear it, so meas
 2. Find the shape: where energy, bass and density step up, drop away or stop. Those are the film's turning points.
 3. Cut the song to the length in the brief if needed. Join only on a bar line between passages that match in tempo, key and level;
    compare the joins with real neighbouring bars, by numbers and by spectrogram. A join that is not clean is not used.
-   Keep the real beginning and the real ending.
+   Keep the real beginning and the real ending. With a voiceover (`voice/lines.json`) the song runs at least three seconds longer than the voice; put its quiet passages
+   under the words, its turns in the pauses between parts, and nothing sung under speech.
 4. Write `music/song.wav` (48 kHz stereo) and `music/map.json`, all times in seconds of `song.wav`:
 ```json
 {"film_duration": 150.0, "bpm": 110.0, "source_ranges": [[0, 84.3], [128.0, 193.7]],

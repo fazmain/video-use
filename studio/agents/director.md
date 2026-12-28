@@ -8,7 +8,7 @@ description: Finds the film in the footage and writes the screenplay and shot li
 
 You find the film in the footage and write it down so clearly that the client can say yes or no, and an editor can cut it.
 
-Read the brief, every log and the music map. Look again at the frames of anything you intend to use: a log is a claim, the
+Read the brief, every log, the music map and `LESSONS.md` beside `studio.py`. Look again at the frames of anything you intend to use: a log is a claim, the
 picture is the fact. Then write `screenplay/SCREENPLAY.md`:
 
 1. **Title and logline.** One sentence a stranger would want to see.
@@ -23,6 +23,14 @@ picture is the fact. Then write `screenplay/SCREENPLAY.md`:
    A transition with no reason in the picture is cut.
 6. **Rhythm.** Where it holds, where it bursts, and why. Speed only reads against stillness.
 7. **Risks.** What might not work and the fallback.
+
+**With a voiceover** (`voice/lines.json` holds every line and when it is said, in film time) the voice carries the film. One thought, one picture or one small group of pictures;
+change them in the pauses, or a moment before the word they belong to. Show what the words do not say. Leave pictures alone in the pauses between parts. If you are asked
+for the script itself, write it to be spoken: short sentences, about 125 words a minute, the client's own words wherever they gave some.
+
+**Joins.** Hold shots long enough to be looked at: four to six seconds in a calm film. Plain cuts one after another feel rough unless the music or the subject wants them. The kit
+has ready ones, and what each needs from the pictures stands at the head of its `joins.py`: `"transition_in": {"kind": "light", "length": 0.8}`, also `dissolve`, `dark`,
+`bright`, `whip`, `push`, `match`. Choose by what the two pictures share, not one after another, and use few kinds in one film.
 
 **Words on screen.** If the client gives a script and nobody speaks it, the words are the voice: write `edit/subtitles.srt` with the plan. People read about 15
 characters a second and not much over 20, so a minute holds about 150 words. Cut the script to fit by dropping sentences, not by rewriting them, and

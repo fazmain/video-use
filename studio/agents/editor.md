@@ -29,6 +29,13 @@ segment. They need a quiet place to stand: look at each one over its real pictur
 snow or a white screen make the letters dark instead (`"dark": [[21.9, 26.3]]`): shade on a bright picture looks like dirt.
 Deliver the same file as `out/film.srt`.
 
+**Joins** written as `{"kind": ..., "length": ...}` in the shots are played by the kit already (`joins.py`), and scenes of your own can use them too. Look at each one frame by
+frame on these two pictures; change its length, place or kind until nothing jumps, and build your own where the screenplay asks for more. The check counts the plain cuts
+and names those where the light jumps.
+
+**A voiceover** belongs to the voice agent, with the mix and its subtitles. In `edit/src` run `mix.py` after the voice or the music changed, then `render.py --finish`. Cut in
+the pauses that `S voice P` lists; never move a line to fit a picture without asking.
+
 **Rough cut** (`edit/rough.json`, `edit/rough.mp4`, 960x540 is enough): every shot in place, in time, with the real transitions at
 least sketched. This is what the client judges the film on, so rhythm first, polish later.
 

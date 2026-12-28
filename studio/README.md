@@ -1,7 +1,8 @@
 # studio
 
-A film crew of agents for Claude Code. You give it a folder of clips, a song and a sentence. It watches everything, measures the music, writes a
-screenplay, cuts a rough version, finishes the film and has it reviewed. You say yes or no three times: screenplay, rough cut, film.
+A film crew of agents for Claude Code. You talk to one of them, the producer, and tell it what you see before you. Give it clips, a song, a voice recording or a script if you
+have them. The producer runs the others: they watch everything, measure the music, clean and lay out the voice, write a screenplay, cut a rough version, finish the
+film and review it. You say yes or no three times: screenplay, rough cut, film.
 Local open-source tools only; nothing is uploaded.
 
 ## Install
@@ -12,7 +13,8 @@ In Claude Code:
 /plugin install studio@video-use
 ```
 
-It needs ffmpeg and Python 3.10 or newer. The first film installs the other tools in `~/.cache/studio`.
+It needs ffmpeg and Python 3.10 or newer. The first film installs the other tools in `~/.cache/studio`; the first voice adds a speech recogniser and a noise model (about 1 GB). They
+are downloaded once and run on your machine: your recording is never uploaded.
 
 ## Make a film
 
@@ -38,13 +40,23 @@ published formula: put DJI's `.cube` in the folder. A film comes out in ordinary
 Give it an `.srt`, or a script to be put on screen when nobody speaks. The words are burnt in and delivered beside the film as `out/film.srt`. The checks
 catch lines that go by too fast to read or overlap.
 
+## Your voice
+Record a voiceover on a phone, mistakes and all, and hand it over with the clips. The voice agent finds every word, keeps the best take of each line, leaves the stumbles out, takes the
+noise away, evens out loudness and tone, lightly corrects the pitch and writes the subtitles. The film is then cut to your pauses, and the music steps back while you speak. A better recording later
+takes the place of the first without a new cut. `voice/sound.json` holds the dials (noise, pitch, deeper or higher, livelier or calmer, warm or clear), and
+`voice/before-after.wav` lets you hear the difference. Echo and distortion can only partly be repaired.
+
+## What it remembers
+Every agent starts fresh, so everything that matters is written down: your words in `BRIEF.md`, decisions in the journal, your taste in `~/.claude/studio/client.md` (on your
+own machine; add to it with `studio.py client "..."`), and what earlier films taught in [LESSONS.md](LESSONS.md). A new producer can take over any film with `studio.py status`.
+
 ## How it is kept honest
 - `studio.py` checks every stage: no footage used twice, cuts on the music, no dangerous flashing, no dark picture on the song's big moments.
 - An approval covers the exact files approved. Change them and it is void.
 - Hooks log every agent run, refuse changes to your clips and stop the crew from approving its own work.
 
 ## What the editor starts from
-`studio.py kit PROJECT` puts a small renderer in the project with the approved screenplay already playing as plain cuts, so there is a whole film to
+`studio.py kit PROJECT` puts a small renderer in the project with the approved screenplay already playing, joins included, so there is a whole film to
 look at within minutes. The editor then replaces stretches with scenes of its own. It renders in short segments, redoes only what changed, and never
 starts more at once than the memory allows.
 
