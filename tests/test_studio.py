@@ -989,3 +989,16 @@ print(json.dumps([[j[1] // 30, render.mark(j)] for j in render.segments()]))
     (tmp_path / "edit/src/cuts.json").write_text(json.dumps({"shots": shots}))
     new = kit(tmp_path, env, code)
     assert [a[0] for a, b in zip(old, new) if a != b] == [12, 16] and len(new) == 6
+
+
+def test_the_music_is_back_at_once_where_the_film_turns(tmp_path):
+    pytest.importorskip("scipy"), pytest.importorskip("soundfile")
+    env = film_project(tmp_path, {}, [])
+    out = kit(tmp_path, env, """
+import json, mix
+lines = [{"film": [["a", 1, 2]]}, {"film": [["b", 5, 6]]}]
+at = lambda v, t: float(v[int(t * mix.SR), 0])
+soft, open_ = mix.speaking(lines, 8 * mix.SR), mix.speaking(lines, 8 * mix.SR, [2.02])
+print(json.dumps([[at(v, t) for t in (1.9, 2.0, 2.05, 3.5, 5.5)] for v in (soft, open_)]))
+""")
+    assert out[0][2] > .9 and out[1] == [1, 1, 0, 0, 1]

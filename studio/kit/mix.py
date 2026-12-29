@@ -2,9 +2,10 @@
 
 edit/mix.json, all of it optional:
   {"voice": "voice/voice.wav", "music": "music/song.wav", "effects": [{"file": "edit/hum.wav", "gain": -3, "at": 2.6, "under_voice": -6}],
-   "duck": 9, "clear": 13, "music_level": -20, "loudness": -16}
+   "duck": 9, "clear": 13, "music_level": -20, "loudness": -16, "open": [42.57]}
 duck: how many dB the music steps back while somebody speaks. clear: how far the voice stands over it at least; it steps back more for that.
 music_level: LUFS of the music where nobody does. loudness: LUFS of the whole.
+open: moments where the music is back in full at once, not slowly after the voice: a turn that lands on the end of a word.
 The music goes down a moment before each line and stays down through short breaths, so it does not pump. In the range where words are understood
 (1 to 4 kHz) it gives way a little more. Writes edit/sound.wav, names it in film.json, and writes edit/mix-report.json for the checks. Then `render.py --finish`.
 """
@@ -50,7 +51,7 @@ def placed(x, n, at=0.):
     return out
 
 
-def speaking(lines, n, breath=1.1, before=.3, rise=.35, fall=.8):
+def speaking(lines, n, opens=(), breath=1.1, before=.3, rise=.35, fall=.8):
     """0 to 1 for every sample: 1 while somebody speaks and in the short breaths between"""
     runs = []
     for s in lines:
@@ -63,6 +64,9 @@ def speaking(lines, n, breath=1.1, before=.3, rise=.35, fall=.8):
     for a, b in runs:
         v = np.maximum(v, np.interp(t, [a - before - rise, a - before, b + .1, b + .1 + fall], [0, 1, 1, 0]))
     v = v * v * (3 - 2 * v)
+    for o in opens:
+        until = min([s["film"][0][1] - before - rise for s in lines if s["film"][0][1] > o], default=n / SR)
+        v[(t >= o - .005) & (t < until)] = 0
     return np.interp(np.arange(n), np.arange(len(v)) * 480, v)[:, None]
 
 
@@ -73,7 +77,7 @@ def main():
     lines = json.loads(book.read_text())["lines"] if book.is_file() and voice.is_file() else []
     if lines and lines[-1]["film"][-1][2] > n / SR:
         sys.exit(f"the voice ends at {lines[-1]['film'][-1][2]:.2f} s and the film at {n / SR:.2f}: make the film longer")
-    talk = speaking(lines, n) if lines else np.zeros((n, 1))
+    talk = speaking(lines, n, plan.get("open", [])) if lines else np.zeros((n, 1))
     low, duck = talk * plan.get("duck", 9), plan.get("duck", 9)
     music = placed(read(ROOT / plan.get("music", "music/song.wav")), n)
     if lines:
